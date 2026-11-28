@@ -99,6 +99,27 @@ export interface Cedolino {
   anomalie: string[]; // calcolate, non salvate manualmente
 }
 
+// Un singolo turno/evento su un giorno preciso: modo più semplice e naturale di inserire le presenze,
+// giorno per giorno, invece di dover sommare a mente i totali del mese. I totali mensili di Presenza
+// vengono poi calcolati automaticamente da questi turni (vedi calc/presenze.ts, aggregaGiorni).
+export interface TurnoGiornaliero {
+  id: string;
+  data: string; // ISO date del giorno specifico
+  tipo:
+    | 'ordinario'
+    | 'straordinario_feriale'
+    | 'straordinario_festivo'
+    | 'straordinario_notturno'
+    | 'reperibilita_passiva'
+    | 'ferie'
+    | 'rol'
+    | 'malattia';
+  oraInizio: string; // "HH:MM", usato per ordinario/straordinario/rol per calcolare le ore
+  oraFine: string;
+  importoComunicato: number; // solo per 'reperibilita_passiva': l'importo esatto comunicato dall'azienda
+  note: string;
+}
+
 export interface Presenza {
   id: string;
   mese: number;
@@ -115,6 +136,9 @@ export interface Presenza {
   reperibilitaImportoComunicato: number;
   reperibilitaRiferimento: string;
   note: string;
+  // Se valorizzato, i campi sopra (ore/giorni) vengono calcolati automaticamente da questi turni
+  // giorno per giorno tramite il calendario, invece di essere inseriti a mano.
+  giorni: TurnoGiornaliero[];
 }
 
 export interface DocumentoContrattuale {

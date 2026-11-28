@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import './App.css';
 import { Profilo } from './pages/Profilo';
 import { Cedolini } from './pages/Cedolini';
@@ -60,13 +60,39 @@ const SEZIONI: SezioneMenu[] = [
   },
 ];
 
+type Tema = 'scuro' | 'chiaro';
+
+function temaSalvato(): Tema {
+  try {
+    const v = localStorage.getItem('fiscai-tema');
+    return v === 'chiaro' ? 'chiaro' : 'scuro';
+  } catch {
+    return 'scuro';
+  }
+}
+
 function App() {
   const [pagina, setPagina] = useState<Pagina>('dashboard');
+  const [tema, setTema] = useState<Tema>(temaSalvato);
+
+  useEffect(() => {
+    document.documentElement.setAttribute('data-tema', tema);
+    try { localStorage.setItem('fiscai-tema', tema); } catch { /* localStorage non disponibile: va bene lo stesso */ }
+  }, [tema]);
 
   return (
     <div className="app-shell">
       <aside className="sidebar">
-        <h1>FiscAI</h1>
+        <div className="toolbar" style={{ padding: '0 16px' }}>
+          <h1 style={{ margin: 0 }}>FiscAI</h1>
+          <button
+            className="secondary"
+            title={tema === 'scuro' ? 'Passa al tema chiaro' : 'Passa al tema scuro'}
+            onClick={() => setTema(tema === 'scuro' ? 'chiaro' : 'scuro')}
+          >
+            {tema === 'scuro' ? 'Chiaro' : 'Scuro'}
+          </button>
+        </div>
         <nav>
           {SEZIONI.map((sezione) => (
             <div key={sezione.titolo} className="nav-sezione">

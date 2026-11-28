@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import type { Presenza, Profilo, Cedolino } from '../types';
 import { getProfilo, listaPresenze, salvaPresenza, eliminaPresenza, trovaPresenzaPerPeriodo, listaCedolini, nuovoId } from '../db';
-import { calcolaRetribuzioneAttesa, confrontaPresenzeConCedolino, confrontaReperibilita } from '../calc/presenze';
+import { calcolaRetribuzioneAttesa, confrontaPresenzeConCedolino, confrontaReperibilita, aggregaGiorni } from '../calc/presenze';
 import { TestoEspandibile } from '../components/TestoEspandibile';
+import { CalendarioPresenze } from '../components/CalendarioPresenze';
 
 const MESI = ['Gen', 'Feb', 'Mar', 'Apr', 'Mag', 'Giu', 'Lug', 'Ago', 'Set', 'Ott', 'Nov', 'Dic'];
 
@@ -22,6 +23,7 @@ function presenzaVuota(): Presenza {
     reperibilitaImportoComunicato: 0,
     reperibilitaRiferimento: '',
     note: '',
+    giorni: [],
   };
 }
 
@@ -44,6 +46,12 @@ export function Presenze() {
   function aggiorna<K extends keyof Presenza>(campo: K, valore: Presenza[K]) {
     if (!form) return;
     setForm({ ...form, [campo]: valore });
+  }
+
+  function aggiornaGiorni(nuoviGiorni: Presenza['giorni']) {
+    if (!form) return;
+    const totali = aggregaGiorni(nuoviGiorni, form.mese, form.anno);
+    setForm({ ...form, giorni: nuoviGiorni, ...totali });
   }
 
   async function salva() {
@@ -109,7 +117,7 @@ export function Presenze() {
               ? confrontaReperibilita(p.reperibilitaImportoComunicato, cedolinoMese.indennita)
               : undefined;
             return (
-              <div key={p.id} className="card" style={{ background: '#0c111c' }}>
+              <div key={p.id} className="card" style={{ background: 'var(--bg-nested)' }}>
                 <div className="toolbar">
                   <strong>{MESI[p.mese - 1]} {p.anno}</strong>
                   <div className="row-actions">
@@ -158,44 +166,58 @@ export function Presenze() {
               <label>Anno</label>
               <input type="number" value={form.anno} onChange={(e) => aggiorna('anno', parseInt(e.target.value, 10) || form.anno)} />
             </div>
+          </div>
+
+          <h2 style={{ marginTop: 16, fontSize: 15 }}>Calendario del mese</h2>
+          <p className="card-sottotitolo">
+            Clicca su un giorno per aggiungere cosa hai fatto (ordinario, straordinario e a che ora, ferie,
+            reperibilità...): i totali qui sotto si calcolano da soli.
+          </p>
+          <CalendarioPresenze mese={form.mese} anno={form.anno} giorni={form.giorni} onChange={aggiornaGiorni} />
+
+          <h2 style={{ marginTop: 20, fontSize: 15 }}>Totali del mese</h2>
+          {form.giorni.length > 0 && (
+            <p className="card-sottotitolo">Calcolati dal calendario qui sopra. Per modificarli a mano, rimuovi prima i turni dal calendario.</p>
+          )}
+          <div className="form-grid">
             <div className="field">
               <label>Ore ordinarie lavorate</label>
-              <input type="number" value={form.oreOrdinarieLavorate} onChange={(e) => aggiorna('oreOrdinarieLavorate', parseFloat(e.target.value) || 0)} />
+              <input type="number" disabled={form.giorni.length > 0} value={form.oreOrdinarieLavorate} onChange={(e) => aggiorna('oreOrdinarieLavorate', parseFloat(e.target.value) || 0)} />
             </div>
             <div className="field">
               <label>Giorni assenza/malattia</label>
-              <input type="number" value={form.giorniAssenzaMalattia} onChange={(e) => aggiorna('giorniAssenzaMalattia', parseFloat(e.target.value) || 0)} />
+              <input type="number" disabled={form.giorni.length > 0} value={form.giorniAssenzaMalattia} onChange={(e) => aggiorna('giorniAssenzaMalattia', parseFloat(e.target.value) || 0)} />
             </div>
             <div className="field">
               <label>Giorni ferie usate</label>
-              <input type="number" value={form.giorniFerie} onChange={(e) => aggiorna('giorniFerie', parseFloat(e.target.value) || 0)} />
+              <input type="number" disabled={form.giorni.length > 0} value={form.giorniFerie} onChange={(e) => aggiorna('giorniFerie', parseFloat(e.target.value) || 0)} />
             </div>
             <div className="field">
               <label>Ore ROL usate</label>
-              <input type="number" value={form.oreRol} onChange={(e) => aggiorna('oreRol', parseFloat(e.target.value) || 0)} />
+              <input type="number" disabled={form.giorni.length > 0} value={form.oreRol} onChange={(e) => aggiorna('oreRol', parseFloat(e.target.value) || 0)} />
             </div>
             <div className="field">
               <label>Ore straordinario feriale (+25%)</label>
-              <input type="number" value={form.oreStraordinarioFeriale} onChange={(e) => aggiorna('oreStraordinarioFeriale', parseFloat(e.target.value) || 0)} />
+              <input type="number" disabled={form.giorni.length > 0} value={form.oreStraordinarioFeriale} onChange={(e) => aggiorna('oreStraordinarioFeriale', parseFloat(e.target.value) || 0)} />
             </div>
             <div className="field">
               <label>Ore straordinario festivo (+50%)</label>
-              <input type="number" value={form.oreStraordinarioFestivo} onChange={(e) => aggiorna('oreStraordinarioFestivo', parseFloat(e.target.value) || 0)} />
+              <input type="number" disabled={form.giorni.length > 0} value={form.oreStraordinarioFestivo} onChange={(e) => aggiorna('oreStraordinarioFestivo', parseFloat(e.target.value) || 0)} />
             </div>
             <div className="field">
               <label>Ore straordinario notturno (+35%)</label>
-              <input type="number" value={form.oreStraordinarioNotturno} onChange={(e) => aggiorna('oreStraordinarioNotturno', parseFloat(e.target.value) || 0)} />
+              <input type="number" disabled={form.giorni.length > 0} value={form.oreStraordinarioNotturno} onChange={(e) => aggiorna('oreStraordinarioNotturno', parseFloat(e.target.value) || 0)} />
             </div>
           </div>
           <h2 style={{ marginTop: 20, fontSize: 15 }}>Reperibilità passiva</h2>
           <p className="card-sottotitolo">
-            Inserisci l'importo esatto che l'azienda ti ha comunicato via email per questo mese di competenza
-            (non stimarlo). Spesso viene pagato nel cedolino del mese successivo: lo verifichiamo quando arriva.
+            L'importo esatto che l'azienda ti ha comunicato via email per questo mese di competenza (non va
+            stimato). Spesso viene pagato nel cedolino del mese successivo: lo verifichiamo quando arriva.
           </p>
           <div className="form-grid">
             <div className="field">
               <label>Importo comunicato (€)</label>
-              <input type="number" value={form.reperibilitaImportoComunicato} onChange={(e) => aggiorna('reperibilitaImportoComunicato', parseFloat(e.target.value) || 0)} />
+              <input type="number" disabled={form.giorni.some((g) => g.tipo === 'reperibilita_passiva')} value={form.reperibilitaImportoComunicato} onChange={(e) => aggiorna('reperibilitaImportoComunicato', parseFloat(e.target.value) || 0)} />
             </div>
             <div className="field">
               <label>Riferimento (facoltativo, es. progetto/WBS)</label>

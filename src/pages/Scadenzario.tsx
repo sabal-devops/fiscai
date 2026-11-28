@@ -93,7 +93,7 @@ export function Scadenzario() {
         )}
 
         {scadenzeAttive.map((s) => (
-          <div key={s.id} className="card" style={{ background: '#0c111c', marginBottom: 10 }}>
+          <div key={s.id} className="card" style={{ background: 'var(--bg-nested)', marginBottom: 10 }}>
             <div className="toolbar">
               <div>
                 <input type="checkbox" checked={s.completata} onChange={() => toggleCompletata(s)} style={{ marginRight: 8 }} />

@@ -178,7 +178,7 @@ export function Dashboard() {
         )}
 
         {cedolinoSelezionato && (
-          <div className="card" style={{ background: '#0c111c', marginTop: 4, marginBottom: 0 }}>
+          <div className="card" style={{ background: 'var(--bg-nested)', marginTop: 4, marginBottom: 0 }}>
             <div className="toolbar">
               <strong>{MESI_ESTESI[cedolinoSelezionato.cedolino.mese - 1]} {cedolinoSelezionato.cedolino.anno}</strong>
               <button className="secondary" onClick={() => setMeseSelezionato(null)}>Chiudi</button>

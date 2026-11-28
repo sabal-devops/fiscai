@@ -297,7 +297,7 @@ export function Profilo() {
         </p>
         {profilo.finanziamenti.length === 0 && <div className="empty-state">Nessun finanziamento registrato</div>}
         {profilo.finanziamenti.map((f) => (
-          <div key={f.id} className="card" style={{ background: '#0c111c', marginBottom: 8 }}>
+          <div key={f.id} className="card" style={{ background: 'var(--bg-nested)', marginBottom: 8 }}>
             <div className="form-grid">
               <div className="field">
                 <label>Descrizione (es. "Finanziamento auto")</label>

@@ -1,4 +1,51 @@
-import type { Presenza, Profilo } from '../types';
+import type { Presenza, Profilo, TurnoGiornaliero } from '../types';
+
+// Converte "HH:MM"-"HH:MM" in ore decimali (es. 18:00->20:30 = 2.5). Se l'orario di fine è prima di
+// quello di inizio si assume che il turno attraversi la mezzanotte (es. notturno 22:00->02:00).
+function oreTraOrari(oraInizio: string, oraFine: string): number {
+  const [hIn, mIn] = oraInizio.split(':').map(Number);
+  const [hFi, mFi] = oraFine.split(':').map(Number);
+  if ([hIn, mIn, hFi, mFi].some((n) => Number.isNaN(n))) return 0;
+  let minuti = (hFi * 60 + mFi) - (hIn * 60 + mIn);
+  if (minuti < 0) minuti += 24 * 60;
+  return Math.round((minuti / 60) * 100) / 100;
+}
+
+// Calcola i totali mensili (ore e giorni) a partire dai turni giornalieri inseriti a calendario,
+// per il mese/anno indicati: così i campi aggregati di Presenza restano sempre coerenti con il
+// dettaglio giorno per giorno, senza che l'utente debba sommare nulla a mano.
+export function aggregaGiorni(
+  giorni: TurnoGiornaliero[],
+  mese: number,
+  anno: number,
+): Pick<
+  Presenza,
+  | 'oreOrdinarieLavorate'
+  | 'giorniAssenzaMalattia'
+  | 'giorniFerie'
+  | 'oreRol'
+  | 'oreStraordinarioFeriale'
+  | 'oreStraordinarioFestivo'
+  | 'oreStraordinarioNotturno'
+  | 'reperibilitaImportoComunicato'
+> {
+  const delMese = giorni.filter((g) => {
+    const d = new Date(g.data);
+    return d.getMonth() + 1 === mese && d.getFullYear() === anno;
+  });
+  const sommaOre = (tipo: TurnoGiornaliero['tipo']) =>
+    delMese.filter((g) => g.tipo === tipo).reduce((acc, g) => acc + oreTraOrari(g.oraInizio, g.oraFine), 0);
+  return {
+    oreOrdinarieLavorate: sommaOre('ordinario'),
+    oreStraordinarioFeriale: sommaOre('straordinario_feriale'),
+    oreStraordinarioFestivo: sommaOre('straordinario_festivo'),
+    oreStraordinarioNotturno: sommaOre('straordinario_notturno'),
+    oreRol: sommaOre('rol'),
+    giorniFerie: delMese.filter((g) => g.tipo === 'ferie').length,
+    giorniAssenzaMalattia: delMese.filter((g) => g.tipo === 'malattia').length,
+    reperibilitaImportoComunicato: delMese.filter((g) => g.tipo === 'reperibilita_passiva').reduce((acc, g) => acc + g.importoComunicato, 0),
+  };
+}
 
 // Calcolo della retribuzione attesa dalle presenze dichiarate, da confrontare col cedolino.
 // Valore ora = (RAL / mensilità) / 173 (divisore convenzionale mensile CCNL Metalmeccanici per il calcolo orario).

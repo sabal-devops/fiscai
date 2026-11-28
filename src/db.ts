@@ -99,7 +99,8 @@ export async function eliminaCedolino(id: string): Promise<void> {
 export async function listaPresenze(): Promise<Presenza[]> {
   const db = await getDb();
   const tutti = await db.getAll('presenze');
-  return tutti.sort((a, b) => a.anno - b.anno || a.mese - b.mese);
+  // Retrocompatibilità: presenze salvate prima dell'introduzione del calendario giornaliero non hanno "giorni".
+  return tutti.map((p) => ({ giorni: [], ...p })).sort((a, b) => a.anno - b.anno || a.mese - b.mese);
 }
 
 export async function trovaPresenzaPerPeriodo(

@@ -80,7 +80,7 @@ export function Assistente() {
               {caricando ? 'Sto pensando...' : 'Chiedi'}
             </button>
             {risposta && (
-              <div className={risposta.ok ? 'card' : 'anomalia'} style={risposta.ok ? { background: '#0c111c', marginTop: 12 } : { marginTop: 12 }}>
+              <div className={risposta.ok ? 'card' : 'anomalia'} style={risposta.ok ? { background: 'var(--bg-nested)', marginTop: 12 } : { marginTop: 12 }}>
                 {risposta.testo}
               </div>
             )}

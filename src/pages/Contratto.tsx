@@ -110,7 +110,7 @@ export function Contratto() {
             <label>Cerca nel testo</label>
             <input value={ricerca} onChange={(e) => setRicerca(e.target.value)} placeholder="es. scatti di anzianità, indennità, livello B3..." />
           </div>
-          <pre style={{ whiteSpace: 'pre-wrap', fontSize: 12, maxHeight: 400, overflowY: 'auto', background: '#0c111c', padding: 12, borderRadius: 6, marginTop: 12 }}>
+          <pre style={{ whiteSpace: 'pre-wrap', fontSize: 12, maxHeight: 400, overflowY: 'auto', background: 'var(--bg-nested)', padding: 12, borderRadius: 6, marginTop: 12 }}>
             {testoFiltrato || 'Nessun testo estratto da questo documento.'}
           </pre>
         </div>

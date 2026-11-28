@@ -57,7 +57,7 @@ export function Checklist730() {
       </div>
 
       {voci.map((v) => (
-        <div key={v.chiave} className="card" style={{ background: '#0c111c' }}>
+        <div key={v.chiave} className="card" style={{ background: 'var(--bg-nested)' }}>
           <div className="toolbar">
             <strong>{v.titolo}{v.obbligatorioSempre && <span style={{ color: 'var(--danger)' }}> *</span>}</strong>
             <span className={`badge ${BADGE_PER_STATO[v.stato].classe}`}>{BADGE_PER_STATO[v.stato].label}</span>

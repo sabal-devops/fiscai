@@ -72,7 +72,7 @@ export function Routine() {
           {gruppo.voci.map((v) => {
             const aperta = espansa.has(v.chiave);
             return (
-              <div key={v.chiave} className="card" style={{ background: '#0c111c', marginBottom: 10 }}>
+              <div key={v.chiave} className="card" style={{ background: 'var(--bg-nested)', marginBottom: 10 }}>
                 <div className="toolbar" style={{ cursor: 'pointer' }} onClick={() => toggleEspansa(v.chiave)}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                     <input

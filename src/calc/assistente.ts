@@ -17,6 +17,63 @@ pagamento tracciabile (tranne farmaci e ticket SSN). NON sono detraibili cosmeti
 prescritti, trattamenti estetici non terapeutici. Se non sei sicuro di una risposta, dillo esplicitamente e
 consiglia di verificare con un CAF o un commercialista: non inventare risposte categoriche su casi dubbi.`;
 
+export interface CampiSpesaSuggeriti {
+  ok: boolean;
+  errore?: string;
+  data?: string; // ISO date
+  importo?: number;
+  descrizione?: string;
+  categoria?: string;
+}
+
+// Chiede all'assistente locale di leggere il testo di uno scontrino/fattura (estratto da un PDF o
+// incollato a mano) e di proporre i campi della spesa medica. L'utente rivede sempre prima di salvare:
+// l'IA propone, non inserisce da sola nulla di definitivo.
+export async function estraiCampiSpesaMedica(
+  testoDocumento: string,
+  categorieValide: string[],
+  endpoint: string,
+  modello: string,
+): Promise<CampiSpesaSuggeriti> {
+  const url = endpoint.replace(/\/$/, '') + '/api/generate';
+  const prompt = `Leggi questo testo di uno scontrino o fattura medica italiana e restituisci SOLO un oggetto
+JSON (nessun testo prima o dopo), con questi campi esatti:
+{"data": "AAAA-MM-GG oppure stringa vuota se non trovata", "importo": numero (0 se non trovato),
+"descrizione": "breve descrizione, es. nome della prestazione o del negozio", "categoria": "una di queste: ${categorieValide.join(' | ')}"}
+
+Testo del documento:
+"""
+${testoDocumento.slice(0, 4000)}
+"""`;
+  try {
+    const risposta = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ model: modello, prompt, stream: false, format: 'json' }),
+    });
+    if (!risposta.ok) {
+      return { ok: false, errore: `Ollama ha risposto con errore ${risposta.status}. Verifica che il modello "${modello}" sia installato.` };
+    }
+    const dati = await risposta.json();
+    const testoRisposta: string = dati.response ?? '';
+    const match = testoRisposta.match(/\{[\s\S]*\}/);
+    if (!match) return { ok: false, errore: 'La risposta dell\'assistente non conteneva dati riconoscibili. Riprova o inserisci i campi a mano.' };
+    const campi = JSON.parse(match[0]);
+    return {
+      ok: true,
+      data: typeof campi.data === 'string' && campi.data ? campi.data : undefined,
+      importo: typeof campi.importo === 'number' ? campi.importo : undefined,
+      descrizione: typeof campi.descrizione === 'string' ? campi.descrizione : undefined,
+      categoria: categorieValide.includes(campi.categoria) ? campi.categoria : undefined,
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      errore: `Impossibile contattare Ollama su ${endpoint}. Verifica che Ollama sia avviato sul tuo PC. Dettaglio: ${(err as Error).message}`,
+    };
+  }
+}
+
 export async function chiediAssistente(
   domanda: string,
   endpoint: string,

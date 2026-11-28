@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import type { SpesaMedica } from '../types';
-import { listaSpeseMediche, salvaSpesaMedica, eliminaSpesaMedica, nuovoId, salvaAllegatoSpesa, getAllegatoSpesa, eliminaAllegatoSpesa } from '../db';
+import type { SpesaMedica, ImpostazioniApp } from '../types';
+import { listaSpeseMediche, salvaSpesaMedica, eliminaSpesaMedica, nuovoId, salvaAllegatoSpesa, getAllegatoSpesa, eliminaAllegatoSpesa, getImpostazioni } from '../db';
 import { calcolaDetrazioneSpeseMediche } from '../calc/detrazioniMediche';
+import { estraiCampiSpesaMedica, type CampiSpesaSuggeriti } from '../calc/assistente';
+import { estraiTestoPdf } from '../calc/pdfParser';
 
 const CATEGORIE_DETRAIBILI = [
   'Visita specialistica',
@@ -31,7 +33,13 @@ export function SpeseMediche() {
   const [guidaAperta, setGuidaAperta] = useState(false);
   const [allegatiPresenti, setAllegatiPresenti] = useState<Set<string>>(new Set());
   const [allegatoFormNome, setAllegatoFormNome] = useState<string | null>(null);
+  const [allegatoFormFile, setAllegatoFormFile] = useState<File | null>(null);
   const inputAllegatoRef = useRef<HTMLInputElement>(null);
+  const [impostazioni, setImpostazioni] = useState<ImpostazioniApp | null>(null);
+  const [aiAperta, setAiAperta] = useState(false);
+  const [testoDaAnalizzare, setTestoDaAnalizzare] = useState('');
+  const [analizzando, setAnalizzando] = useState(false);
+  const [suggerimentoAi, setSuggerimentoAi] = useState<CampiSpesaSuggeriti | null>(null);
 
   async function ricarica() {
     const lista = await listaSpeseMediche();
@@ -42,7 +50,11 @@ export function SpeseMediche() {
     }
     setAllegatiPresenti(presenti);
   }
-  useEffect(() => { ricarica(); }, []);
+  useEffect(() => { ricarica(); getImpostazioni().then(setImpostazioni); }, []);
+
+  const suPaginaPubblicata = typeof window !== 'undefined'
+    && !['localhost', '127.0.0.1'].includes(window.location.hostname);
+  const assistenteDisponibile = !!impostazioni?.assistenteAbilitato && !suPaginaPubblicata;
 
   async function apriAllegato(spesaId: string) {
     const allegato = await getAllegatoSpesa(spesaId);
@@ -56,12 +68,45 @@ export function SpeseMediche() {
     if (!file || !form) return;
     await salvaAllegatoSpesa(form.id, file);
     setAllegatoFormNome(file.name);
+    setAllegatoFormFile(file);
   }
 
   async function rimuoviAllegatoForm() {
     if (!form) return;
     await eliminaAllegatoSpesa(form.id);
     setAllegatoFormNome(null);
+    setAllegatoFormFile(null);
+  }
+
+  async function leggiTestoDalPdfAllegato() {
+    if (!allegatoFormFile) return;
+    try {
+      const testo = await estraiTestoPdf(allegatoFormFile);
+      setTestoDaAnalizzare(testo);
+    } catch {
+      alert('Non riesco a leggere il testo da questo file (probabilmente è una scansione/immagine senza testo selezionabile). Incolla il testo a mano, se lo hai altrove, oppure compila i campi manualmente.');
+    }
+  }
+
+  async function analizzaConAi() {
+    if (!impostazioni || !testoDaAnalizzare.trim()) return;
+    setAnalizzando(true);
+    setSuggerimentoAi(null);
+    const risultato = await estraiCampiSpesaMedica(testoDaAnalizzare, CATEGORIE_DETRAIBILI, impostazioni.assistenteEndpoint, impostazioni.assistenteModello);
+    setSuggerimentoAi(risultato);
+    setAnalizzando(false);
+  }
+
+  function applicaSuggerimentoAi() {
+    if (!suggerimentoAi || !form) return;
+    setForm({
+      ...form,
+      data: suggerimentoAi.data || form.data,
+      importo: suggerimentoAi.importo ?? form.importo,
+      descrizione: suggerimentoAi.descrizione || form.descrizione,
+      categoria: suggerimentoAi.categoria || form.categoria,
+    });
+    setSuggerimentoAi(null);
   }
 
   function aggiorna<K extends keyof SpesaMedica>(campo: K, valore: SpesaMedica[K]) {
@@ -153,7 +198,7 @@ export function SpeseMediche() {
       <div className="card">
         <div className="toolbar">
           <h2 style={{ margin: 0 }}>Spese mediche</h2>
-          <button className="primary" onClick={() => { setForm(spesaVuota()); setAllegatoFormNome(null); }}>+ Aggiungi spesa</button>
+          <button className="primary" onClick={() => { setForm(spesaVuota()); setAllegatoFormNome(null); setAllegatoFormFile(null); setTestoDaAnalizzare(''); setSuggerimentoAi(null); }}>+ Aggiungi spesa</button>
         </div>
         {spese.length === 0 && (
           <div className="empty-state">
@@ -178,7 +223,7 @@ export function SpeseMediche() {
                       : '-'}
                   </td>
                   <td className="row-actions">
-                    <button className="secondary" onClick={async () => { setForm(s); setAllegatoFormNome(allegatiPresenti.has(s.id) ? (await getAllegatoSpesa(s.id))?.nomeFile ?? null : null); }}>Modifica</button>
+                    <button className="secondary" onClick={async () => { setForm(s); setAllegatoFormNome(allegatiPresenti.has(s.id) ? (await getAllegatoSpesa(s.id))?.nomeFile ?? null : null); setAllegatoFormFile(null); setTestoDaAnalizzare(''); setSuggerimentoAi(null); }}>Modifica</button>
                     <button className="danger-text" onClick={() => elimina(s.id)}>Elimina</button>
                   </td>
                 </tr>
@@ -229,6 +274,51 @@ export function SpeseMediche() {
                 </>
               )}
             </div>
+          </div>
+          <div style={{ marginTop: 16 }}>
+            <p className="card-sottotitolo" onClick={() => setAiAperta(!aiAperta)} style={{ cursor: 'pointer' }}>
+              {aiAperta ? '▲' : 'ⓘ'} Compila con l'assistente IA (sperimentale)
+            </p>
+            {aiAperta && !assistenteDisponibile && (
+              <div className="empty-state">
+                Non disponibile da qui: serve abilitare l'assistente e usare FiscAI in locale (collegamento
+                "FiscAI (con assistente)" sul Desktop). Vedi la pagina "Assistente IA" per i dettagli.
+              </div>
+            )}
+            {aiAperta && assistenteDisponibile && (
+              <div style={{ background: 'var(--bg-nested)', borderRadius: 8, padding: 12 }}>
+                <p className="card-sottotitolo" style={{ marginTop: 0 }}>
+                  Incolla qui il testo dello scontrino/fattura (o leggilo dal PDF allegato, se ne hai caricato uno),
+                  poi lascia che l'assistente proponga data/importo/categoria: li rivedi prima di applicarli.
+                </p>
+                <div className="row-actions" style={{ marginBottom: 8 }}>
+                  <button className="secondary" disabled={!allegatoFormFile} onClick={leggiTestoDalPdfAllegato}>Leggi testo dal PDF allegato</button>
+                </div>
+                <textarea
+                  value={testoDaAnalizzare}
+                  onChange={(e) => setTestoDaAnalizzare(e.target.value)}
+                  rows={4}
+                  placeholder="Es. FARMACIA ROSSI - scontrino parlante - 15/11/2026 - totale 23,40 euro..."
+                />
+                <button className="primary" style={{ marginTop: 8 }} disabled={analizzando || !testoDaAnalizzare.trim()} onClick={analizzaConAi}>
+                  {analizzando ? 'Sto leggendo...' : 'Analizza con AI'}
+                </button>
+                {suggerimentoAi && !suggerimentoAi.ok && (
+                  <div className="anomalia" style={{ marginTop: 10 }}>{suggerimentoAi.errore}</div>
+                )}
+                {suggerimentoAi && suggerimentoAi.ok && (
+                  <div className="card" style={{ marginTop: 10 }}>
+                    <strong>Proposta dell'assistente</strong>
+                    <p style={{ fontSize: 13, margin: '6px 0' }}>
+                      Data: {suggerimentoAi.data || '(non trovata)'} · Importo: {suggerimentoAi.importo !== undefined ? `€${suggerimentoAi.importo.toFixed(2)}` : '(non trovato)'}<br />
+                      Descrizione: {suggerimentoAi.descrizione || '(non trovata)'}<br />
+                      Categoria: {suggerimentoAi.categoria || '(non riconosciuta)'}
+                    </p>
+                    <button className="primary" onClick={applicaSuggerimentoAi}>Applica ai campi sopra</button>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
           <div className="toolbar" style={{ marginTop: 16 }}>
             <button className="secondary" onClick={() => setForm(null)}>Annulla</button>
