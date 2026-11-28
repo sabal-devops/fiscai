@@ -15,6 +15,15 @@ export function Routine() {
   const [cedolini, setCedolini] = useState<Cedolino[]>([]);
   const [presenze, setPresenze] = useState<Presenza[]>([]);
   const [completamenti, setCompletamenti] = useState<Set<string>>(new Set());
+  const [espansa, setEspansa] = useState<Set<string>>(new Set());
+
+  function toggleEspansa(chiave: string) {
+    setEspansa((prec) => {
+      const nuovo = new Set(prec);
+      if (nuovo.has(chiave)) nuovo.delete(chiave); else nuovo.add(chiave);
+      return nuovo;
+    });
+  }
 
   async function ricarica() {
     const [p, c, pr, comp] = await Promise.all([
@@ -60,26 +69,37 @@ export function Routine() {
           <h2 style={{ fontSize: 15, color: 'var(--text-dim)', textTransform: 'uppercase', letterSpacing: 0.5 }}>
             {ETICHETTA_CADENZA[gruppo.cadenza]}
           </h2>
-          {gruppo.voci.map((v) => (
-            <div key={v.chiave} className="card" style={{ background: '#0c111c', marginBottom: 10 }}>
-              <div className="toolbar">
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <input
-                    type="checkbox"
-                    checked={v.fatto}
-                    disabled={!v.togglabile}
-                    onChange={() => toggle(v)}
-                    style={{ cursor: v.togglabile ? 'pointer' : 'default' }}
-                  />
-                  <strong style={{ opacity: v.fatto ? 0.6 : 1 }}>{v.titolo}</strong>
+          {gruppo.voci.map((v) => {
+            const aperta = espansa.has(v.chiave);
+            return (
+              <div key={v.chiave} className="card" style={{ background: '#0c111c', marginBottom: 10 }}>
+                <div className="toolbar" style={{ cursor: 'pointer' }} onClick={() => toggleEspansa(v.chiave)}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                    <input
+                      type="checkbox"
+                      checked={v.fatto}
+                      disabled={!v.togglabile}
+                      onClick={(e) => e.stopPropagation()}
+                      onChange={() => toggle(v)}
+                      style={{ cursor: v.togglabile ? 'pointer' : 'default' }}
+                    />
+                    <strong style={{ opacity: v.fatto ? 0.6 : 1 }}>{v.titolo}</strong>
+                  </div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                    {v.fatto && <span className="badge ok">Fatto</span>}
+                    <span style={{ color: 'var(--text-dim)', fontSize: 12 }}>{aperta ? '▲' : '▼'}</span>
+                  </div>
                 </div>
-                {v.fatto && <span className="badge ok">Fatto</span>}
+                <p style={{ fontSize: 13, margin: '6px 0 0' }}>{v.dettaglioStato}</p>
+                {aperta && (
+                  <>
+                    <p style={{ fontSize: 13, color: 'var(--text-dim)', margin: '10px 0 4px' }}>{v.spiegazione}</p>
+                    <p style={{ fontSize: 14, margin: '6px 0' }}><strong>Cosa fare:</strong> {v.azione}</p>
+                  </>
+                )}
               </div>
-              <p style={{ fontSize: 13, color: 'var(--text-dim)', margin: '4px 0' }}>{v.spiegazione}</p>
-              <p style={{ fontSize: 14, margin: '6px 0' }}><strong>Cosa fare:</strong> {v.azione}</p>
-              <p style={{ fontSize: 13, color: 'var(--text-dim)', margin: '6px 0' }}>{v.dettaglioStato}</p>
-            </div>
-          ))}
+            );
+          })}
         </div>
       ))}
     </div>
