@@ -95,15 +95,12 @@ function App() {
   return (
     <div className="app-shell">
       <aside className="sidebar">
-        <div className="toolbar" style={{ padding: '0 16px' }}>
-          <h1 style={{ margin: 0 }}>FiscAI</h1>
-          <button
-            className="secondary"
-            title={tema === 'scuro' ? 'Passa al tema chiaro' : 'Passa al tema scuro'}
-            onClick={() => setTema(tema === 'scuro' ? 'chiaro' : 'scuro')}
-          >
-            {tema === 'scuro' ? 'Chiaro' : 'Scuro'}
-          </button>
+        <div className="sidebar-brand">
+          <div className="logo">FA</div>
+          <div>
+            <h1>FiscAI</h1>
+            <div className="sottotitolo">Gestione fiscale personale</div>
+          </div>
         </div>
         <nav>
           {SEZIONI.map((sezione) => (
@@ -118,6 +115,18 @@ function App() {
             </div>
           ))}
         </nav>
+        <button
+          className="secondary"
+          style={{ margin: '0 10px 10px' }}
+          title={tema === 'scuro' ? 'Passa al tema chiaro' : 'Passa al tema scuro'}
+          onClick={() => setTema(tema === 'scuro' ? 'chiaro' : 'scuro')}
+        >
+          {tema === 'scuro' ? 'Tema chiaro' : 'Tema scuro'}
+        </button>
+        <div className="sidebar-footer">
+          <span className="dot" />
+          Dati salvati solo su questo PC
+        </div>
       </aside>
       <main className="main-content">
         <div className="page-header">

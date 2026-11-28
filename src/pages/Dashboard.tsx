@@ -7,6 +7,7 @@ import { analizzaCedolino } from '../calc/anomalie';
 import { calcolaOreStraordinarioAnno, calcolaProiezioneFiscaleAnnuale, LIMITE_STRAORDINARIO_ANNUO_OLTRE_200_DIP } from '../calc/proiezioneAnnuale';
 import { calcolaRetribuzioneAttesa, confrontaPresenzeConCedolino, confrontaReperibilita } from '../calc/presenze';
 import { TestoEspandibile } from '../components/TestoEspandibile';
+import { IconBriefcase, IconDocument, IconShield, IconChecklist, IconHeart, IconWallet } from '../icons';
 
 const MESI = ['Gen', 'Feb', 'Mar', 'Apr', 'Mag', 'Giu', 'Lug', 'Ago', 'Set', 'Ott', 'Nov', 'Dic'];
 const MESI_ESTESI = ['Gennaio', 'Febbraio', 'Marzo', 'Aprile', 'Maggio', 'Giugno', 'Luglio', 'Agosto', 'Settembre', 'Ottobre', 'Novembre', 'Dicembre'];
@@ -105,7 +106,7 @@ export function Dashboard() {
         )}
         <div className="stat-grid">
           <div className="stat-box">
-            <div className="label">Lordo cumulato vs atteso</div>
+            <div className="label"><span className="stat-icon"><IconBriefcase size={14} /></span>Lordo cumulato vs atteso</div>
             <div className="value">€{lordoCumulato.toFixed(0)} <span style={{ fontSize: 13, color: 'var(--text-dim)' }}>/ €{lordoAtteso.toFixed(0)}</span></div>
           </div>
           <div
@@ -113,23 +114,23 @@ export function Dashboard() {
             onClick={() => setDettaglioIrpefAperto(!dettaglioIrpefAperto)}
             title="Clicca per vedere il dettaglio mese per mese"
           >
-            <div className="label">IRPEF versata (proiezione annua: €{proiezioneIrpefAnnua.toFixed(0)}) ↕</div>
+            <div className="label"><span className="stat-icon warn"><IconDocument size={14} /></span>IRPEF versata (proiezione annua: €{proiezioneIrpefAnnua.toFixed(0)}) ↕</div>
             <div className="value">€{irpefVersata.toFixed(0)}</div>
           </div>
           <div className="stat-box">
-            <div className="label">TFR maturato cumulato</div>
+            <div className="label"><span className="stat-icon"><IconShield size={14} /></span>TFR maturato cumulato</div>
             <div className="value">€{tfrCumulato.toFixed(0)}</div>
           </div>
           <div className="stat-box" title="(IRPEF + contributi INPS) / totale competenze lorde">
-            <div className="label">Pressione fiscale e contributiva effettiva</div>
+            <div className="label"><span className="stat-icon warn"><IconChecklist size={14} /></span>Pressione fiscale e contributiva effettiva</div>
             <div className="value">{pressioneFiscaleEffettiva.toFixed(1)}%</div>
           </div>
           <div className="stat-box">
-            <div className="label">Detrazione spese mediche recuperabile</div>
+            <div className="label"><span className="stat-icon ok"><IconHeart size={14} /></span>Detrazione spese mediche recuperabile</div>
             <div className="value" style={{ color: 'var(--ok)' }}>€{detrazioneMediche.detrazioneSpettante.toFixed(0)}</div>
           </div>
           <div className="stat-box" title="Affitto + rate di finanziamenti attivi dal Profilo, al mese">
-            <div className="label">Spese fisse mensili (affitto + rate)</div>
+            <div className="label"><span className="stat-icon"><IconWallet size={14} /></span>Spese fisse mensili (affitto + rate)</div>
             <div className="value">€{speseFisseMensili.toFixed(0)}</div>
           </div>
         </div>
@@ -157,6 +158,12 @@ export function Dashboard() {
         {cedoliniAnno.length === 0 && <div className="empty-state">Nessun cedolino caricato per quest'anno.</div>}
         {cedoliniAnno.length > 0 && (
           <svg viewBox={`0 0 ${cedoliniAnno.length * 60} 200`} width="100%" height="200">
+            <defs>
+              <linearGradient id="gradienteBarra" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="var(--accent)" />
+                <stop offset="100%" stopColor="var(--accent)" stopOpacity="0.55" />
+              </linearGradient>
+            </defs>
             {cedoliniAnno.map((c, i) => {
               const h = (c.nettoPagato / maxNetto) * 160;
               const selezionata = meseSelezionato === c.id;
@@ -168,9 +175,9 @@ export function Dashboard() {
                   onClick={() => selezionaMese(c.id)}
                 >
                   <title>{`${MESI_ESTESI[c.mese - 1]}: netto €${c.nettoPagato.toFixed(2)} (clicca per il dettaglio)`}</title>
-                  <rect x={10} y={180 - h} width={30} height={h} fill={selezionata ? '#8fb4ff' : '#5b8cff'} rx={3} />
-                  <text x={25} y={195} textAnchor="middle" fontSize="10" fill={selezionata ? '#e8ecf5' : '#9aa5c0'} fontWeight={selezionata ? 700 : 400}>{MESI[c.mese - 1]}</text>
-                  <text x={25} y={170 - h} textAnchor="middle" fontSize="10" fill="#e8ecf5">{c.nettoPagato.toFixed(0)}</text>
+                  <rect x={10} y={180 - h} width={30} height={h} fill="url(#gradienteBarra)" opacity={selezionata ? 1 : 0.85} rx={5} />
+                  <text x={25} y={195} textAnchor="middle" fontSize="10" fill="var(--text-dim)" fontWeight={selezionata ? 700 : 400}>{MESI[c.mese - 1]}</text>
+                  <text x={25} y={170 - h} textAnchor="middle" fontSize="10" fontWeight={600} fill="var(--text)">{c.nettoPagato.toFixed(0)}</text>
                 </g>
               );
             })}

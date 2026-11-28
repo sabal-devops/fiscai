@@ -37,25 +37,34 @@ export function LandingPubblica() {
       </div>
 
       <div className="card">
-        <h2>Come scaricarla e avviarla</h2>
-        <p>Serve avere <a href="https://nodejs.org" target="_blank" rel="noreferrer" style={{ color: 'var(--accent)' }}>Node.js</a> installato. Poi, da terminale:</p>
-        <div className="formula" style={{ padding: 12, lineHeight: 1.8 }}>
-          git clone {REPO_URL}.git<br />
-          cd fiscai<br />
-          npm install<br />
-          npm run dev
-        </div>
-        <p style={{ color: 'var(--text-dim)', fontSize: 13 }}>
-          In alternativa, su GitHub: pulsante verde "Code" → "Download ZIP", poi gli stessi comandi
-          <code className="formula" style={{ padding: '1px 6px', marginLeft: 4 }}>npm install</code> e
-          <code className="formula" style={{ padding: '1px 6px', marginLeft: 4 }}>npm run dev</code> dentro la cartella estratta.
+        <h2>Scaricala e avviala in un click</h2>
+        <p>
+          Scarica questo file e fai doppio clic: controlla da solo se hai già Git e Node.js (e ti dice dove
+          scaricarli se mancano), poi scarica FiscAI, installa tutto il necessario e la avvia.
+        </p>
+        <a href={`${import.meta.env.BASE_URL}Avvia-FiscAI.bat`} download>
+          <button className="primary" style={{ marginTop: 4 }}>Scarica Avvia-FiscAI.bat</button>
+        </a>
+        <p style={{ color: 'var(--text-dim)', fontSize: 13, marginTop: 14 }}>
+          Richiede solo <a href="https://git-scm.com/download/win" target="_blank" rel="noreferrer" style={{ color: 'var(--accent)' }}>Git</a> e <a href="https://nodejs.org" target="_blank" rel="noreferrer" style={{ color: 'var(--accent)' }}>Node.js</a> installati
+          una volta (il file ti avvisa se mancano). Le volte successive, lo stesso file aggiorna FiscAI
+          all'ultima versione e la riavvia.
         </p>
         <p style={{ color: 'var(--text-dim)', fontSize: 13 }}>
           Una volta avviata, apri l'indirizzo che compare nel terminale (di solito <code className="formula" style={{ padding: '1px 6px' }}>http://localhost:5173</code>):
           da lì puoi anche aprirla dal telefono, se è sulla stessa rete Wi-Fi di casa.
         </p>
+        <details style={{ marginTop: 10 }}>
+          <summary style={{ cursor: 'pointer', color: 'var(--text-dim)', fontSize: 13 }}>Preferisci farlo a mano da terminale?</summary>
+          <div className="formula" style={{ padding: 12, lineHeight: 1.8, marginTop: 8 }}>
+            git clone {REPO_URL}.git<br />
+            cd fiscai<br />
+            npm install<br />
+            npm run dev
+          </div>
+        </details>
         <a href={REPO_URL} target="_blank" rel="noreferrer">
-          <button className="primary" style={{ marginTop: 8 }}>Vai al codice su GitHub</button>
+          <button className="secondary" style={{ marginTop: 10 }}>Vai al codice su GitHub</button>
         </a>
       </div>
 

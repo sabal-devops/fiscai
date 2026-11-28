@@ -1,29 +1,37 @@
 :root {
-  --bg: #0f1420;
-  --bg-elevated: #171d2e;
-  --bg-nested: #0c111c;
-  --border: #2a3350;
+  --bg: #0a0e18;
+  --bg-elevated: #121a2b;
+  --bg-nested: #0d1320;
+  --border: #212c44;
   --text: #e8ecf5;
-  --text-dim: #9aa5c0;
-  --accent: #5b8cff;
-  --ok: #3ecf8e;
-  --warn: #f0b429;
-  --danger: #ef5a6f;
+  --text-dim: #8d98b8;
+  --accent: #4c8dff;
+  --accent-dim: rgba(76, 141, 255, 0.14);
+  --ok: #34d399;
+  --ok-dim: rgba(52, 211, 153, 0.14);
+  --warn: #fbbf24;
+  --warn-dim: rgba(251, 191, 36, 0.14);
+  --danger: #f3607a;
+  --danger-dim: rgba(243, 96, 122, 0.14);
   --radius: 10px;
 }
 
 /* Tema chiaro: attivato aggiungendo data-tema="chiaro" su <html> (vedi App.tsx, pulsante in sidebar). */
 html[data-tema='chiaro'] {
-  --bg: #f4f6fb;
+  --bg: #f1f4fa;
   --bg-elevated: #ffffff;
   --bg-nested: #eef1f8;
   --border: #d7deee;
   --text: #1a2030;
   --text-dim: #5a6480;
   --accent: #3a63d8;
+  --accent-dim: rgba(58, 99, 216, 0.1);
   --ok: #1f9d64;
+  --ok-dim: rgba(31, 157, 100, 0.1);
   --warn: #a66a06;
+  --warn-dim: rgba(166, 106, 6, 0.1);
   --danger: #c23a50;
+  --danger-dim: rgba(194, 58, 80, 0.1);
 }
 
 * { box-sizing: border-box; }
@@ -31,7 +39,7 @@ html[data-tema='chiaro'] {
 html, body, #root { margin: 0; padding: 0; background: var(--bg); color: var(--text); }
 
 body {
-  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
   font-size: 15px;
   line-height: 1.5;
 }
@@ -42,27 +50,57 @@ body {
 }
 
 .sidebar {
-  width: 220px;
+  width: 232px;
   flex-shrink: 0;
   background: var(--bg-elevated);
   border-right: 1px solid var(--border);
-  padding: 16px 0;
+  padding: 0;
   position: sticky;
   top: 0;
   height: 100vh;
   overflow-y: auto;
+  display: flex;
+  flex-direction: column;
 }
 
-.sidebar h1 {
-  font-size: 19px;
-  font-weight: 700;
-  padding: 4px 20px 18px;
-  margin: 0;
+.sidebar-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 18px 20px;
   border-bottom: 1px solid var(--border);
-  letter-spacing: 0.2px;
 }
+.sidebar-brand .logo {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  background: linear-gradient(135deg, var(--accent), #7cc7ff);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #06101f;
+  font-weight: 800;
+  font-size: 14px;
+  flex-shrink: 0;
+}
+.sidebar-brand h1 { font-size: 17px; font-weight: 700; margin: 0; letter-spacing: 0.2px; }
+.sidebar-brand .sottotitolo { font-size: 10px; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.6px; }
 
-.sidebar nav { padding: 8px 10px; }
+.sidebar nav { padding: 12px 10px; flex: 1; }
+
+.sidebar-footer {
+  margin: 10px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--ok-dim);
+  border: 1px solid rgba(52, 211, 153, 0.25);
+  font-size: 11px;
+  color: var(--ok);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.sidebar-footer .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); flex-shrink: 0; box-shadow: 0 0 6px var(--ok); }
 
 .nav-sezione { margin-bottom: 14px; }
 
@@ -97,7 +135,7 @@ body {
 
 .sidebar nav button.active {
   color: var(--text);
-  background: rgba(91, 140, 255, 0.16);
+  background: var(--accent-dim);
   font-weight: 600;
   box-shadow: inset 3px 0 0 var(--accent);
 }
@@ -177,15 +215,19 @@ body {
 }
 
 button.primary {
-  background: var(--accent);
+  background: linear-gradient(135deg, var(--accent), #3f74e0);
   color: white;
   border: none;
-  border-radius: 6px;
+  border-radius: 7px;
   padding: 9px 16px;
   font-size: 14px;
+  font-weight: 600;
   cursor: pointer;
+  box-shadow: 0 2px 8px rgba(76, 141, 255, 0.35);
+  transition: filter 0.12s, transform 0.08s;
 }
-button.primary:hover { opacity: 0.9; }
+button.primary:hover { filter: brightness(1.08); }
+button.primary:active { transform: translateY(1px); }
 
 button.secondary {
   background: transparent;
@@ -211,18 +253,22 @@ table th, table td { text-align: left; padding: 8px 10px; border-bottom: 1px sol
 table th { color: var(--text-dim); font-weight: 500; }
 
 .badge {
-  display: inline-block;
-  padding: 2px 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 9px;
   border-radius: 20px;
   font-size: 11px;
   font-weight: 600;
+  border: 1px solid transparent;
 }
-.badge.ok { background: rgba(62, 207, 142, 0.15); color: var(--ok); }
-.badge.warn { background: rgba(240, 180, 41, 0.15); color: var(--warn); }
-.badge.danger { background: rgba(239, 90, 111, 0.15); color: var(--danger); }
+.badge::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; flex-shrink: 0; }
+.badge.ok { background: var(--ok-dim); color: var(--ok); border-color: rgba(52, 211, 153, 0.25); }
+.badge.warn { background: var(--warn-dim); color: var(--warn); border-color: rgba(251, 191, 36, 0.25); }
+.badge.danger { background: var(--danger-dim); color: var(--danger); border-color: rgba(243, 96, 122, 0.25); }
 
 .anomalia {
-  background: rgba(240, 180, 41, 0.08);
+  background: var(--warn-dim);
   border-left: 3px solid var(--warn);
   padding: 8px 12px;
   margin-bottom: 8px;
@@ -250,11 +296,27 @@ table th { color: var(--text-dim); font-weight: 500; }
 .stat-box {
   background: var(--bg-nested);
   border: 1px solid var(--border);
-  border-radius: 8px;
-  padding: 12px 14px;
+  border-radius: 10px;
+  padding: 14px 16px;
+  position: relative;
 }
-.stat-box .label { font-size: 12px; color: var(--text-dim); }
-.stat-box .value { font-size: 22px; font-weight: 600; margin-top: 4px; }
+.stat-box .label { font-size: 12px; color: var(--text-dim); display: flex; align-items: center; gap: 6px; }
+.stat-box .value { font-size: 24px; font-weight: 700; margin-top: 6px; letter-spacing: -0.3px; }
+
+.stat-icon {
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  background: var(--accent-dim);
+  color: var(--accent);
+}
+.stat-icon.ok { background: var(--ok-dim); color: var(--ok); }
+.stat-icon.warn { background: var(--warn-dim); color: var(--warn); }
+.stat-icon.danger { background: var(--danger-dim); color: var(--danger); }
 
 .empty-state {
   color: var(--text-dim);
