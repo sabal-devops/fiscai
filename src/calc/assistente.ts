@@ -74,6 +74,60 @@ ${testoDocumento.slice(0, 4000)}
   }
 }
 
+export interface CampiCedolinoSuggeriti {
+  ok: boolean;
+  errore?: string;
+  campi: Record<string, number>;
+}
+
+// Prova a trovare nel testo del cedolino i campi che il parser automatico (basato su pattern/parole
+// chiave) non è riuscito a riconoscere. Usato SOLO come ripiego sui campi mancanti: non sovrascrive mai
+// un campo che il parser ha già trovato, per non rischiare di correggere un dato corretto con uno sbagliato.
+export async function estraiCampiCedolinoConAi(
+  testoPdf: string,
+  campiRichiesti: string[],
+  endpoint: string,
+  modello: string,
+): Promise<CampiCedolinoSuggeriti> {
+  if (campiRichiesti.length === 0) return { ok: true, campi: {} };
+  const url = endpoint.replace(/\/$/, '') + '/api/generate';
+  const prompt = `Leggi questo testo (estratto da un cedolino paga italiano, l'impaginazione del PDF originale
+può risultare disordinata) e trova SOLO questi valori numerici: ${campiRichiesti.join(', ')}.
+Rispondi SOLO con un oggetto JSON (nessun testo prima o dopo) con esattamente queste chiavi, valore 0 se non
+trovato con certezza (non indovinare un numero a caso): {${campiRichiesti.map((c) => `"${c}": numero`).join(', ')}}
+
+Testo del cedolino:
+"""
+${testoPdf.slice(0, 6000)}
+"""`;
+  try {
+    const risposta = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ model: modello, prompt, stream: false, format: 'json' }),
+    });
+    if (!risposta.ok) {
+      return { ok: false, errore: `Ollama ha risposto con errore ${risposta.status}. Verifica che il modello "${modello}" sia installato.`, campi: {} };
+    }
+    const dati = await risposta.json();
+    const testoRisposta: string = dati.response ?? '';
+    const match = testoRisposta.match(/\{[\s\S]*\}/);
+    if (!match) return { ok: false, errore: 'La risposta dell\'assistente non conteneva dati riconoscibili.', campi: {} };
+    const grezzo = JSON.parse(match[0]);
+    const campi: Record<string, number> = {};
+    for (const chiave of campiRichiesti) {
+      if (typeof grezzo[chiave] === 'number' && grezzo[chiave] !== 0) campi[chiave] = grezzo[chiave];
+    }
+    return { ok: true, campi };
+  } catch (err) {
+    return {
+      ok: false,
+      errore: `Impossibile contattare Ollama su ${endpoint}. Verifica che Ollama sia avviato sul tuo PC. Dettaglio: ${(err as Error).message}`,
+      campi: {},
+    };
+  }
+}
+
 export async function chiediAssistente(
   domanda: string,
   endpoint: string,

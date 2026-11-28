@@ -1,9 +1,18 @@
 import { useEffect, useRef, useState } from 'react';
-import type { Cedolino, Profilo } from '../types';
-import { getProfilo, listaCedolini, salvaCedolino, eliminaCedolino, trovaCedolinoPerPeriodo, nuovoId } from '../db';
+import type { Cedolino, Profilo, ImpostazioniApp } from '../types';
+import { getProfilo, listaCedolini, salvaCedolino, eliminaCedolino, trovaCedolinoPerPeriodo, nuovoId, getImpostazioni } from '../db';
 import { estraiTestoPdf, estraiCampiCedolino } from '../calc/pdfParser';
+import { estraiCampiCedolinoConAi } from '../calc/assistente';
 import { analizzaCedolino } from '../calc/anomalie';
 import { TestoEspandibile } from '../components/TestoEspandibile';
+
+// Unici campi numerici del cedolino che ha senso chiedere all'assistente IA come ripiego: gli altri
+// campi mancanti segnalati dal parser (es. "anno (trovato...)") non sono chiavi dirette di Cedolino.
+const CAMPI_NUMERICI_RICHIEDIBILI_AD_AI = [
+  'retribuzioneBase', 'totaleCompetenze', 'contributiInps', 'irpefTrattenuta', 'nettoPagato',
+  'tfrMaturatoMese', 'imponibileFiscaleMese', 'imponibileContributivoMese', 'imponibileFiscaleCumulato',
+  'irpefCumulata', 'addizionaliRegionaliComunali',
+] as const;
 
 const MESI = ['Gen', 'Feb', 'Mar', 'Apr', 'Mag', 'Giu', 'Lug', 'Ago', 'Set', 'Ott', 'Nov', 'Dic'];
 
@@ -45,6 +54,10 @@ export function Cedolini() {
   const [campiMancanti, setCampiMancanti] = useState<string[]>([]);
   const [selezionato, setSelezionato] = useState<string | null>(null);
   const inputFileRef = useRef<HTMLInputElement>(null);
+  const [testoPdfCorrente, setTestoPdfCorrente] = useState<string | null>(null);
+  const [impostazioni, setImpostazioni] = useState<ImpostazioniApp | null>(null);
+  const [aiCaricando, setAiCaricando] = useState(false);
+  const [aiErrore, setAiErrore] = useState<string | null>(null);
 
   async function ricarica() {
     const [p, lista] = await Promise.all([getProfilo(), listaCedolini()]);
@@ -54,13 +67,42 @@ export function Cedolini() {
 
   useEffect(() => {
     ricarica();
+    getImpostazioni().then(setImpostazioni);
   }, []);
+
+  const suPaginaPubblicata = typeof window !== 'undefined'
+    && !['localhost', '127.0.0.1'].includes(window.location.hostname);
+  const assistenteDisponibile = !!impostazioni?.assistenteAbilitato && !suPaginaPubblicata;
+  const campiMancantiPerAi = campiMancanti.filter((c) =>
+    (CAMPI_NUMERICI_RICHIEDIBILI_AD_AI as readonly string[]).includes(c),
+  );
+
+  async function completaConAi() {
+    if (!impostazioni || !testoPdfCorrente || campiMancantiPerAi.length === 0) return;
+    setAiCaricando(true);
+    setAiErrore(null);
+    const risultato = await estraiCampiCedolinoConAi(testoPdfCorrente, campiMancantiPerAi, impostazioni.assistenteEndpoint, impostazioni.assistenteModello);
+    setAiCaricando(false);
+    if (!risultato.ok) {
+      setAiErrore(risultato.errore ?? 'Errore sconosciuto.');
+      return;
+    }
+    const chiaviTrovate = Object.keys(risultato.campi);
+    if (chiaviTrovate.length === 0) {
+      setAiErrore('L\'assistente non ha trovato con certezza nessuno dei campi mancanti in questo documento.');
+      return;
+    }
+    setForm((f) => (f ? { ...f, ...risultato.campi } : f));
+    setCampiMancanti((prec) => prec.filter((c) => !chiaviTrovate.includes(c)));
+  }
 
   async function gestisciUploadPdf(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
     try {
       const testo = await estraiTestoPdf(file);
+      setTestoPdfCorrente(testo);
+      setAiErrore(null);
       const campi = estraiCampiCedolino(testo);
       const nuovo = cedolinoVuoto();
       nuovo.fontePdf = true;
@@ -89,6 +131,8 @@ export function Cedolini() {
 
   function apriNuovoManuale() {
     setCampiMancanti([]);
+    setTestoPdfCorrente(null);
+    setAiErrore(null);
     setForm(cedolinoVuoto());
   }
 
@@ -185,6 +229,20 @@ export function Cedolini() {
             <div className="anomalia">
               Campi non trovati automaticamente nel PDF, da inserire manualmente: {campiMancanti.join(', ')}
             </div>
+          )}
+          {campiMancantiPerAi.length > 0 && assistenteDisponibile && (
+            <div style={{ margin: '8px 0' }}>
+              <button className="secondary" onClick={completaConAi} disabled={aiCaricando}>
+                {aiCaricando ? 'Sto leggendo...' : `Prova a completare con l'AI (${campiMancantiPerAi.length} campi)`}
+              </button>
+              {aiErrore && <div className="anomalia" style={{ marginTop: 8 }}>{aiErrore}</div>}
+            </div>
+          )}
+          {campiMancantiPerAi.length > 0 && !assistenteDisponibile && (
+            <p className="card-sottotitolo">
+              Suggerimento: abilitando l'assistente IA locale (pagina "Assistente IA") puoi provare a fargli
+              completare questi campi mancanti.
+            </p>
           )}
           <div className="form-grid">
             <div className="field">
