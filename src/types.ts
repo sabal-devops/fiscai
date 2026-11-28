@@ -72,6 +72,11 @@ export interface Cedolino {
   nettoPagato: number;
   tfrMaturatoMese: number;
   tfrAccantonatoCumulato: number;
+  // Dove va il TFR maturato questo mese: in azienda (Tesoreria) o verso un fondo di previdenza
+  // complementare (es. Cometa per i metalmeccanici). Si legge direttamente dal cedolino quando
+  // compare la relativa voce; finché non compare, lasciare 'non_specificato'.
+  tfrDestinazione: 'tesoreria' | 'fondo_complementare' | 'non_specificato';
+  tfrFondoNome: string; // es. "Cometa", vuoto se tfrDestinazione non è 'fondo_complementare'
   imponibileFiscaleCumulato: number; // da inizio anno
   imponibileFiscaleMese: number;
   imponibileContributivoMese: number; // base INPS del mese: spesso diversa dall'imponibile fiscale (es. per il F.do sanitario)

@@ -24,6 +24,8 @@ function cedolinoVuoto(): Cedolino {
     nettoPagato: 0,
     tfrMaturatoMese: 0,
     tfrAccantonatoCumulato: 0,
+    tfrDestinazione: 'non_specificato',
+    tfrFondoNome: '',
     imponibileFiscaleCumulato: 0,
     imponibileFiscaleMese: 0,
     imponibileContributivoMese: 0,
@@ -246,6 +248,20 @@ export function Cedolini() {
               <label>TFR accantonato cumulato (€)</label>
               <input type="number" value={form.tfrAccantonatoCumulato} onChange={(e) => aggiornaForm('tfrAccantonatoCumulato', parseFloat(e.target.value) || 0)} />
             </div>
+            <div className="field">
+              <label>Destinazione del TFR di questo mese</label>
+              <select value={form.tfrDestinazione} onChange={(e) => aggiornaForm('tfrDestinazione', e.target.value as Cedolino['tfrDestinazione'])}>
+                <option value="non_specificato">Non indicato sul cedolino</option>
+                <option value="tesoreria">Resta in azienda (Tesoreria)</option>
+                <option value="fondo_complementare">Fondo di previdenza complementare</option>
+              </select>
+            </div>
+            {form.tfrDestinazione === 'fondo_complementare' && (
+              <div className="field">
+                <label>Nome del fondo (es. Cometa)</label>
+                <input value={form.tfrFondoNome} onChange={(e) => aggiornaForm('tfrFondoNome', e.target.value)} />
+              </div>
+            )}
             <div className="field">
               <label>Buoni pasto - numero</label>
               <input type="number" value={form.buoniPasto.numero} onChange={(e) => aggiornaForm('buoniPasto', { ...form.buoniPasto, numero: parseInt(e.target.value, 10) || 0 })} />

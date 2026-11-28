@@ -1,5 +1,15 @@
 import type { Profilo, Cedolino, Presenza } from '../types';
 
+// Trova, tra i cedolini caricati, l'ultimo che riporta esplicitamente una destinazione del TFR
+// diversa da 'non_specificato': è la prova reale di cosa è successo, più affidabile di una stima
+// basata solo sulla finestra dei 6 mesi.
+function trovaDestinazioneTfrReale(cedolini: Cedolino[]): Cedolino | undefined {
+  const conDestinazione = cedolini
+    .filter((c) => c.tfrDestinazione && c.tfrDestinazione !== 'non_specificato')
+    .sort((a, b) => a.anno - b.anno || a.mese - b.mese);
+  return conDestinazione[conDestinazione.length - 1];
+}
+
 // Azioni ricorrenti che un dipendente privato senza partita IVA dovrebbe fare periodicamente
 // per tenere la propria situazione economica sotto controllo, tradotte in linguaggio semplice.
 // Lo stato di ogni voce, quando possibile, è dedotto dai dati già presenti in FiscAI.
@@ -105,21 +115,41 @@ export function calcolaRoutine(
     const entroFinestra = oggi <= scadenzaTfr;
     const giorniDaScadenza = Math.round((oggi.getTime() - scadenzaTfr.getTime()) / (1000 * 60 * 60 * 24));
     const chiavePeriodo = 'destinazione_tfr';
-    voci.push({
-      chiave: 'destinazione_tfr',
-      chiavePeriodo,
-      titolo: 'Verifica la destinazione del tuo TFR',
-      cadenza: 'una_tantum',
-      spiegazione: 'Entro 6 mesi dall\'assunzione va scelto se lasciare il TFR maturando in azienda/Tesoreria o destinarlo a un fondo di previdenza complementare. Se non scegli, dopo la scadenza scatta il "silenzio-assenso" (per i metalmeccanici, di norma verso il fondo Cometa).',
-      azione: entroFinestra
-        ? 'Sei ancora in tempo: decidi con l\'aiuto di un consulente previdenziale/sindacale, poi comunicalo a HR con l\'apposito modulo.'
-        : 'La finestra è scaduta: controlla sull\'ultimo cedolino la riga del TFR ("a Tesoreria" = resta in azienda, altrimenti comparirà il nome del fondo) per sapere cosa è successo davvero.',
-      fatto: completamenti.has(chiavePeriodo),
-      togglabile: true,
-      dettaglioStato: entroFinestra
-        ? `Hai ancora circa ${-giorniDaScadenza} giorni per scegliere (scadenza ${scadenzaTfr.toLocaleDateString('it-IT')}).`
-        : `Finestra scaduta il ${scadenzaTfr.toLocaleDateString('it-IT')} (${giorniDaScadenza} giorni fa): verifica l'esito reale sul cedolino più recente.`,
-    });
+    const cedolinoConEsito = trovaDestinazioneTfrReale(cedolini);
+    if (cedolinoConEsito) {
+      const versoFondo = cedolinoConEsito.tfrDestinazione === 'fondo_complementare';
+      voci.push({
+        chiave: 'destinazione_tfr',
+        chiavePeriodo,
+        titolo: 'Destinazione del tuo TFR: esito confermato',
+        cadenza: 'una_tantum',
+        spiegazione: versoFondo
+          ? `Dal cedolino di ${MESI_ITALIANI[cedolinoConEsito.mese - 1]} ${cedolinoConEsito.anno} risulta che il TFR maturato viene versato al fondo di previdenza complementare${cedolinoConEsito.tfrFondoNome ? ` ${cedolinoConEsito.tfrFondoNome}` : ''} (scelta esplicita o "silenzio-assenso").`
+          : `Dal cedolino di ${MESI_ITALIANI[cedolinoConEsito.mese - 1]} ${cedolinoConEsito.anno} risulta che il TFR maturato resta in azienda (Tesoreria).`,
+        azione: versoFondo
+          ? 'Nessuna azione necessaria, salvo che tu voglia cambiare destinazione in futuro (va richiesto a HR, con effetto solo sul TFR maturando da quel momento).'
+          : 'Nessuna azione necessaria, salvo che tu voglia destinarlo in futuro a un fondo complementare (richiesta a HR, con effetto solo sul TFR maturando da quel momento).',
+        fatto: true,
+        togglabile: false,
+        dettaglioStato: `Esito confermato dal cedolino di ${MESI_ITALIANI[cedolinoConEsito.mese - 1]} ${cedolinoConEsito.anno}.`,
+      });
+    } else {
+      voci.push({
+        chiave: 'destinazione_tfr',
+        chiavePeriodo,
+        titolo: 'Verifica la destinazione del tuo TFR',
+        cadenza: 'una_tantum',
+        spiegazione: 'Entro 6 mesi dall\'assunzione va scelto se lasciare il TFR maturando in azienda/Tesoreria o destinarlo a un fondo di previdenza complementare. Se non scegli, dopo la scadenza scatta il "silenzio-assenso" (per i metalmeccanici, di norma verso il fondo Cometa).',
+        azione: entroFinestra
+          ? 'Sei ancora in tempo: decidi con l\'aiuto di un consulente previdenziale/sindacale, poi comunicalo a HR con l\'apposito modulo.'
+          : 'La finestra è scaduta: controlla sull\'ultimo cedolino la riga del TFR ("a Tesoreria" = resta in azienda, altrimenti comparirà il nome del fondo) e indicalo nel cedolino in FiscAI (campo "Destinazione del TFR") per avere qui la conferma automatica.',
+        fatto: completamenti.has(chiavePeriodo),
+        togglabile: true,
+        dettaglioStato: entroFinestra
+          ? `Hai ancora circa ${-giorniDaScadenza} giorni per scegliere (scadenza ${scadenzaTfr.toLocaleDateString('it-IT')}).`
+          : `Finestra scaduta il ${scadenzaTfr.toLocaleDateString('it-IT')} (${giorniDaScadenza} giorni fa): verifica l'esito reale sul cedolino più recente.`,
+      });
+    }
 
     // Una tantum: vincolo di restituzione del Bonus Una Tantum (se il contratto lo prevede).
     // Data di pagamento stimata dal contratto ("dopo 3 mesi dall'assunzione"): verificare la data
