@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import type { Profilo as ProfiloType, FamiliareACarico, Immobile } from '../types';
+import type { Profilo as ProfiloType, FamiliareACarico, Immobile, Finanziamento } from '../types';
 import { getProfilo, salvaProfilo, nuovoId } from '../db';
 
 const PROFILO_VUOTO: ProfiloType = {
@@ -16,6 +16,8 @@ const PROFILO_VUOTO: ProfiloType = {
   familiariACarico: [],
   immobili: [],
   mutuo: { attivo: false, interessiAnnui: 0, tipo: 'prima_casa' },
+  affittoMensile: 0,
+  finanziamenti: [],
   addizionaleRegionalePct: 0,
   addizionaleComunalePct: 0,
   aggiornatoIl: '',
@@ -59,6 +61,18 @@ export function Profilo() {
 
   function rimuoviImmobile(id: string) {
     aggiorna('immobili', profilo.immobili.filter((i) => i.id !== id));
+  }
+
+  function aggiungiFinanziamento() {
+    const nuovo: Finanziamento = {
+      id: nuovoId(), descrizione: '', rataMensile: 0, importoTotaleFinanziato: 0,
+      dataInizio: new Date().toISOString().slice(0, 10), dataFinePrevista: '', note: '',
+    };
+    aggiorna('finanziamenti', [...profilo.finanziamenti, nuovo]);
+  }
+
+  function rimuoviFinanziamento(id: string) {
+    aggiorna('finanziamenti', profilo.finanziamenti.filter((f) => f.id !== id));
   }
 
   if (!caricato) return <div className="empty-state">Caricamento...</div>;
@@ -260,6 +274,66 @@ export function Profilo() {
             </>
           )}
         </div>
+      </div>
+
+      <div className="card">
+        <h2>Affitto</h2>
+        <div className="form-grid">
+          <div className="field">
+            <label>Canone mensile (€, 0 se non in affitto)</label>
+            <input type="number" value={profilo.affittoMensile} onChange={(e) => aggiorna('affittoMensile', parseFloat(e.target.value) || 0)} />
+          </div>
+        </div>
+      </div>
+
+      <div className="card">
+        <div className="toolbar">
+          <h2 style={{ margin: 0 }}>Finanziamenti e rate</h2>
+          <button className="secondary" onClick={aggiungiFinanziamento}>+ Aggiungi</button>
+        </div>
+        <p className="card-sottotitolo">
+          Prestiti o finanziamenti a rate (es. auto): servono solo per avere un quadro completo delle tue spese
+          fisse mensili nella Panoramica, non hanno effetti sul calcolo delle tasse.
+        </p>
+        {profilo.finanziamenti.length === 0 && <div className="empty-state">Nessun finanziamento registrato</div>}
+        {profilo.finanziamenti.map((f) => (
+          <div key={f.id} className="card" style={{ background: '#0c111c', marginBottom: 8 }}>
+            <div className="form-grid">
+              <div className="field">
+                <label>Descrizione (es. "Finanziamento auto")</label>
+                <input
+                  value={f.descrizione}
+                  onChange={(e) => aggiorna('finanziamenti', profilo.finanziamenti.map((x) => (x.id === f.id ? { ...x, descrizione: e.target.value } : x)))}
+                />
+              </div>
+              <div className="field">
+                <label>Rata mensile (€)</label>
+                <input
+                  type="number"
+                  value={f.rataMensile}
+                  onChange={(e) => aggiorna('finanziamenti', profilo.finanziamenti.map((x) => (x.id === f.id ? { ...x, rataMensile: parseFloat(e.target.value) || 0 } : x)))}
+                />
+              </div>
+              <div className="field">
+                <label>Importo totale finanziato (€)</label>
+                <input
+                  type="number"
+                  value={f.importoTotaleFinanziato}
+                  onChange={(e) => aggiorna('finanziamenti', profilo.finanziamenti.map((x) => (x.id === f.id ? { ...x, importoTotaleFinanziato: parseFloat(e.target.value) || 0 } : x)))}
+                />
+              </div>
+              <div className="field">
+                <label>Data fine prevista</label>
+                <input
+                  type="date"
+                  value={f.dataFinePrevista}
+                  onChange={(e) => aggiorna('finanziamenti', profilo.finanziamenti.map((x) => (x.id === f.id ? { ...x, dataFinePrevista: e.target.value } : x)))}
+                />
+              </div>
+            </div>
+            <button className="danger-text" style={{ marginTop: 8 }} onClick={() => rimuoviFinanziamento(f.id)}>Rimuovi</button>
+          </div>
+        ))}
       </div>
 
       <div className="toolbar">

@@ -19,6 +19,16 @@ export interface Mutuo {
   tipo: 'prima_casa' | 'altro';
 }
 
+export interface Finanziamento {
+  id: string;
+  descrizione: string; // es. "Finanziamento auto"
+  rataMensile: number;
+  importoTotaleFinanziato: number;
+  dataInizio: string; // ISO date
+  dataFinePrevista: string; // ISO date, quando finisce di pagare le rate
+  note: string;
+}
+
 export interface Profilo {
   // Anagrafica
   nome: string;
@@ -38,6 +48,8 @@ export interface Profilo {
   familiariACarico: FamiliareACarico[];
   immobili: Immobile[];
   mutuo: Mutuo;
+  affittoMensile: number; // 0 se non in affitto; utile per avere un quadro completo delle spese fisse, non dà detrazioni dirette nel regime ordinario
+  finanziamenti: Finanziamento[]; // rate di prestiti/finanziamenti (es. auto): solo per tenerne traccia, non ha effetti fiscali diretti
 
   // Aliquote addizionali IRPEF (facoltative, dipendono dal comune/regione di domicilio fiscale).
   // Se non conosciute, lasciare a 0: la verifica sulle addizionali verrà saltata e segnalata come non disponibile.

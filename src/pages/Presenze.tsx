@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import type { Presenza, Profilo, Cedolino } from '../types';
 import { getProfilo, listaPresenze, salvaPresenza, eliminaPresenza, trovaPresenzaPerPeriodo, listaCedolini, nuovoId } from '../db';
 import { calcolaRetribuzioneAttesa, confrontaPresenzeConCedolino, confrontaReperibilita } from '../calc/presenze';
+import { TestoEspandibile } from '../components/TestoEspandibile';
 
 const MESI = ['Gen', 'Feb', 'Mar', 'Apr', 'Mag', 'Giu', 'Lug', 'Ago', 'Set', 'Ott', 'Nov', 'Dic'];
 
@@ -29,6 +30,7 @@ export function Presenze() {
   const [presenze, setPresenze] = useState<Presenza[]>([]);
   const [cedolini, setCedolini] = useState<Cedolino[]>([]);
   const [form, setForm] = useState<Presenza | null>(null);
+  const [guidaAperta, setGuidaAperta] = useState(false);
 
   async function ricarica() {
     const [p, lp, lc] = await Promise.all([getProfilo(), listaPresenze(), listaCedolini()]);
@@ -77,19 +79,26 @@ export function Presenze() {
             <h2 style={{ margin: 0 }}>Presenze mensili</h2>
             <button className="primary" onClick={() => setForm(presenzaVuota())}>+ Nuovo mese</button>
           </div>
-          <p className="card-sottotitolo">
-            La reperibilità <strong>attiva</strong> (ore effettivamente lavorate quando vieni richiamato) va
-            registrata come straordinario qui sopra. La reperibilità <strong>passiva</strong> (il compenso per
-            la sola disponibilità) ha un campo a parte più sotto: inserisci l'importo che ti comunica l'azienda
-            via email, non va stimato.
+          <div style={{ fontSize: 13, lineHeight: 1.7, color: 'var(--text-dim)', margin: '4px 0 10px' }}>
+            A cosa serve, in 3 passi:
+            <ol style={{ margin: '4px 0 0', paddingLeft: 18 }}>
+              <li>Clicca <strong>"+ Nuovo mese"</strong> e scegli il mese.</li>
+              <li>Scrivi le ore che hai fatto (o prevedi di fare, anche per un mese futuro): ordinarie, straordinarie, ferie.</li>
+              <li>Quando carichi il cedolino di quel mese, FiscAI confronta automaticamente i due e ti avvisa se non coincidono.</li>
+            </ol>
+          </div>
+          <p className="card-sottotitolo" onClick={() => setGuidaAperta(!guidaAperta)} style={{ cursor: 'pointer' }}>
+            {guidaAperta ? '▲' : 'ⓘ'} Dettaglio sulla reperibilità
           </p>
-          <p className="card-sottotitolo">
-            Puoi inserire anche un mese <strong>futuro</strong> (non ancora in busta paga) per pianificare gli
-            straordinari che prevedi di fare: la Panoramica userà subito questi dati per stimarti l'effetto
-            fiscale a fine anno e avvisarti se ti stai avvicinando al limite di ore CCNL, prima che tu riceva
-            il cedolino.
-          </p>
-          {presenze.length === 0 && <div className="empty-state">Nessuna presenza inserita.</div>}
+          {guidaAperta && (
+            <p className="card-sottotitolo">
+              La reperibilità <strong>attiva</strong> (ore effettivamente lavorate quando vieni richiamato) va
+              registrata come straordinario qui sopra. La reperibilità <strong>passiva</strong> (il compenso per
+              la sola disponibilità) ha un campo a parte più sotto: inserisci l'importo che ti comunica l'azienda
+              via email, non va stimato.
+            </p>
+          )}
+          {presenze.length === 0 && <div className="empty-state">Nessuna presenza inserita. Clicca "+ Nuovo mese" per iniziare.</div>}
           {presenze.map((p) => {
             const cedolinoMese = cedolini.find((c) => c.mese === p.mese && c.anno === p.anno);
             const attesa = calcolaRetribuzioneAttesa(profilo, p);
@@ -125,9 +134,9 @@ export function Presenze() {
                   )}
                 </div>
                 <div className="formula">{attesa.formula}</div>
-                {confronto && !confronto.entroTolleranza && <div className="anomalia">{confronto.messaggio}</div>}
+                {confronto && !confronto.entroTolleranza && <TestoEspandibile testo={confronto.messaggio} className="anomalia" />}
                 {confronto && confronto.entroTolleranza && <div className="badge ok" style={{ marginTop: 8 }}>Coerente col cedolino</div>}
-                {confrontoRep && confrontoRep.stato === 'da_verificare' && <div className="anomalia">{confrontoRep.messaggio}</div>}
+                {confrontoRep && confrontoRep.stato === 'da_verificare' && <TestoEspandibile testo={confrontoRep.messaggio} className="anomalia" />}
                 {confrontoRep && confrontoRep.stato === 'ok' && <div className="badge ok" style={{ marginTop: 8 }}>Reperibilità coerente col cedolino</div>}
               </div>
             );

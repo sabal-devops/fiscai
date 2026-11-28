@@ -3,6 +3,7 @@ import type { Cedolino, Profilo } from '../types';
 import { getProfilo, listaCedolini, salvaCedolino, eliminaCedolino, trovaCedolinoPerPeriodo, nuovoId } from '../db';
 import { estraiTestoPdf, estraiCampiCedolino } from '../calc/pdfParser';
 import { analizzaCedolino } from '../calc/anomalie';
+import { TestoEspandibile } from '../components/TestoEspandibile';
 
 const MESI = ['Gen', 'Feb', 'Mar', 'Apr', 'Mag', 'Giu', 'Lug', 'Ago', 'Set', 'Ott', 'Nov', 'Dic'];
 
@@ -171,7 +172,7 @@ export function Cedolini() {
           <h2>Verifica {MESI[cedolinoSelezionato.mese - 1]} {cedolinoSelezionato.anno}</h2>
           {anomalieSelezionato.length === 0 && <div className="badge ok">Nessuna anomalia rilevata</div>}
           {anomalieSelezionato.map((a, i) => (
-            <div key={i} className="anomalia">{a}</div>
+            <TestoEspandibile key={i} testo={a} className="anomalia" />
           ))}
           <button className="secondary" style={{ marginTop: 12 }} onClick={() => setSelezionato(null)}>Chiudi</button>
         </div>

@@ -5,6 +5,8 @@ import { calcolaDetrazioneSpeseMediche } from '../calc/detrazioniMediche';
 import { prossimiReminder } from '../calc/scadenzario';
 import { analizzaCedolino } from '../calc/anomalie';
 import { calcolaOreStraordinarioAnno, calcolaProiezioneFiscaleAnnuale, LIMITE_STRAORDINARIO_ANNUO_OLTRE_200_DIP } from '../calc/proiezioneAnnuale';
+import { calcolaRetribuzioneAttesa, confrontaPresenzeConCedolino, confrontaReperibilita } from '../calc/presenze';
+import { TestoEspandibile } from '../components/TestoEspandibile';
 
 const MESI = ['Gen', 'Feb', 'Mar', 'Apr', 'Mag', 'Giu', 'Lug', 'Ago', 'Set', 'Ott', 'Nov', 'Dic'];
 const MESI_ESTESI = ['Gennaio', 'Febbraio', 'Marzo', 'Aprile', 'Maggio', 'Giugno', 'Luglio', 'Agosto', 'Settembre', 'Ottobre', 'Novembre', 'Dicembre'];
@@ -17,6 +19,7 @@ export function Dashboard() {
   const [presenze, setPresenze] = useState<Presenza[]>([]);
   const [meseSelezionato, setMeseSelezionato] = useState<string | null>(null);
   const [dettaglioIrpefAperto, setDettaglioIrpefAperto] = useState(false);
+  const [annoSelezionato, setAnnoSelezionato] = useState(new Date().getFullYear());
 
   useEffect(() => {
     Promise.all([getProfilo(), listaCedolini(), listaSpeseMediche(), listaScadenze(), listaPresenze()]).then(
@@ -30,7 +33,8 @@ export function Dashboard() {
     );
   }, []);
 
-  const annoCorrente = new Date().getFullYear();
+  const annoCorrente = annoSelezionato;
+  const anniDisponibili = Array.from(new Set([new Date().getFullYear(), ...cedolini.map((c) => c.anno)])).sort((a, b) => b - a);
   const cedoliniAnno = cedolini.filter((c) => c.anno === annoCorrente).sort((a, b) => a.mese - b.mese);
 
   const lordoCumulato = cedoliniAnno.reduce((acc, c) => acc + c.totaleCompetenze, 0);
@@ -50,13 +54,29 @@ export function Dashboard() {
   );
   const detrazioneMediche = calcolaDetrazioneSpeseMediche(nettoSpeseMedicheAnno);
 
+  const speseFisseMensili = (profilo?.affittoMensile ?? 0) + (profilo?.finanziamenti.reduce((a, f) => a + f.rataMensile, 0) ?? 0);
+
   const reminder = prossimiReminder(scadenze);
 
   const anomaliePerMese = cedoliniAnno.map((c, i) => ({
     cedolino: c,
     anomalie: analizzaCedolino(profilo, c, i > 0 ? cedoliniAnno[i - 1] : undefined),
   }));
-  const anomalieTotali = anomaliePerMese.flatMap((x) => x.anomalie);
+  const anomaliePresenze: string[] = [];
+  if (profilo) {
+    for (const c of cedoliniAnno) {
+      const presenzaMese = presenze.find((p) => p.mese === c.mese && p.anno === c.anno);
+      if (!presenzaMese) continue;
+      const attesa = calcolaRetribuzioneAttesa(profilo, presenzaMese);
+      const confronto = confrontaPresenzeConCedolino(attesa, c.retribuzioneBase, c.straordinari);
+      if (!confronto.entroTolleranza) anomaliePresenze.push(`${MESI_ESTESI[c.mese - 1]}: ${confronto.messaggio}`);
+      if (presenzaMese.reperibilitaImportoComunicato > 0) {
+        const confrontoRep = confrontaReperibilita(presenzaMese.reperibilitaImportoComunicato, c.indennita);
+        if (confrontoRep.stato === 'da_verificare') anomaliePresenze.push(`${MESI_ESTESI[c.mese - 1]}: ${confrontoRep.messaggio}`);
+      }
+    }
+  }
+  const anomalieTotali = [...anomaliePerMese.flatMap((x) => x.anomalie), ...anomaliePresenze];
 
   const maxNetto = Math.max(1, ...cedoliniAnno.map((c) => c.nettoPagato));
   const cedolinoSelezionato = anomaliePerMese.find((x) => x.cedolino.id === meseSelezionato);
@@ -71,7 +91,18 @@ export function Dashboard() {
   return (
     <div>
       <div className="card">
-        <h2>Riepilogo anno {annoCorrente}</h2>
+        <div className="toolbar">
+          <h2 style={{ margin: 0 }}>Riepilogo anno {annoCorrente}</h2>
+          <select value={annoSelezionato} onChange={(e) => { setAnnoSelezionato(parseInt(e.target.value, 10)); setMeseSelezionato(null); }}>
+            {anniDisponibili.map((a) => <option key={a} value={a}>{a}</option>)}
+          </select>
+        </div>
+        {annoSelezionato !== new Date().getFullYear() && (
+          <div className="card-sottotitolo">
+            Stai guardando un anno passato: i dati restano qui per sempre, non serve archiviarli a mano.
+            Quando inizia un anno nuovo, seleziona semplicemente l'anno corrente e carica il primo cedolino.
+          </div>
+        )}
         <div className="stat-grid">
           <div className="stat-box">
             <div className="label">Lordo cumulato vs atteso</div>
@@ -96,6 +127,10 @@ export function Dashboard() {
           <div className="stat-box">
             <div className="label">Detrazione spese mediche recuperabile</div>
             <div className="value" style={{ color: 'var(--ok)' }}>€{detrazioneMediche.detrazioneSpettante.toFixed(0)}</div>
+          </div>
+          <div className="stat-box" title="Affitto + rate di finanziamenti attivi dal Profilo, al mese">
+            <div className="label">Spese fisse mensili (affitto + rate)</div>
+            <div className="value">€{speseFisseMensili.toFixed(0)}</div>
           </div>
         </div>
 
@@ -176,7 +211,7 @@ export function Dashboard() {
             </div>
             {cedolinoSelezionato.anomalie.length === 0 && <div className="badge ok" style={{ marginTop: 10 }}>Nessuna anomalia questo mese</div>}
             {cedolinoSelezionato.anomalie.map((a, i) => (
-              <div key={i} className="anomalia" style={{ marginTop: 10 }}>{a}</div>
+              <TestoEspandibile key={i} testo={a} className="anomalia" />
             ))}
           </div>
         )}
@@ -229,7 +264,7 @@ export function Dashboard() {
           <div key={scadenza.id} className="anomalia">Scadenza: {scadenza.titolo} ({giorniRimanenti >= 0 ? `${giorniRimanenti} giorni` : 'scaduta'})</div>
         ))}
         {anomalieTotali.slice(0, 10).map((a, i) => (
-          <div key={i} className="anomalia">{a}</div>
+          <TestoEspandibile key={i} testo={a} className="anomalia" />
         ))}
       </div>
     </div>

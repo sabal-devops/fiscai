@@ -155,7 +155,12 @@ export function SpeseMediche() {
           <h2 style={{ margin: 0 }}>Spese mediche</h2>
           <button className="primary" onClick={() => { setForm(spesaVuota()); setAllegatoFormNome(null); }}>+ Aggiungi spesa</button>
         </div>
-        {spese.length === 0 && <div className="empty-state">Nessuna spesa registrata.</div>}
+        {spese.length === 0 && (
+          <div className="empty-state">
+            Nessuna spesa registrata. Clicca <strong>"+ Aggiungi spesa"</strong> qui sopra: ti basta inserire
+            data, importo pagato e una breve descrizione (es. "visita dentista").
+          </div>
+        )}
         {spese.length > 0 && (
           <table>
             <thead><tr><th>Data</th><th>Descrizione</th><th>Categoria</th><th>Importo</th><th>Rimborsato</th><th>Allegato</th><th></th></tr></thead>

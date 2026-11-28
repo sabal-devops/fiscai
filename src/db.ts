@@ -58,7 +58,10 @@ export function nuovoId(): string {
 // --- Profilo (singleton) ---
 export async function getProfilo(): Promise<Profilo | undefined> {
   const db = await getDb();
-  return db.get('profilo', 'singleton');
+  const p = await db.get('profilo', 'singleton');
+  if (!p) return p;
+  // Retrocompatibilità: profili salvati prima dell'introduzione di questi campi non li hanno.
+  return { affittoMensile: 0, finanziamenti: [], ...p };
 }
 
 export async function salvaProfilo(profilo: Profilo): Promise<void> {
