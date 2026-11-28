@@ -41,7 +41,7 @@ call npm install
 
 echo.
 echo Avvio FiscAI...
-start "" "http://localhost:5173"
+start "" "http://localhost:5180"
 call npm run dev
 
 pause

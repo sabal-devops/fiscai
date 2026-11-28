@@ -51,7 +51,7 @@ export function LandingPubblica() {
           all'ultima versione e la riavvia.
         </p>
         <p style={{ color: 'var(--text-dim)', fontSize: 13 }}>
-          Una volta avviata, apri l'indirizzo che compare nel terminale (di solito <code className="formula" style={{ padding: '1px 6px' }}>http://localhost:5173</code>):
+          Una volta avviata, apri <code className="formula" style={{ padding: '1px 6px' }}>http://localhost:5180</code>:
           da lì puoi anche aprirla dal telefono, se è sulla stessa rete Wi-Fi di casa.
         </p>
         <details style={{ marginTop: 10 }}>

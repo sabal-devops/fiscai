@@ -158,12 +158,6 @@ export function Dashboard() {
         {cedoliniAnno.length === 0 && <div className="empty-state">Nessun cedolino caricato per quest'anno.</div>}
         {cedoliniAnno.length > 0 && (
           <svg viewBox={`0 0 ${cedoliniAnno.length * 60} 200`} width="100%" height="200">
-            <defs>
-              <linearGradient id="gradienteBarra" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="var(--accent)" />
-                <stop offset="100%" stopColor="var(--accent)" stopOpacity="0.55" />
-              </linearGradient>
-            </defs>
             {cedoliniAnno.map((c, i) => {
               const h = (c.nettoPagato / maxNetto) * 160;
               const selezionata = meseSelezionato === c.id;
@@ -175,7 +169,7 @@ export function Dashboard() {
                   onClick={() => selezionaMese(c.id)}
                 >
                   <title>{`${MESI_ESTESI[c.mese - 1]}: netto €${c.nettoPagato.toFixed(2)} (clicca per il dettaglio)`}</title>
-                  <rect x={10} y={180 - h} width={30} height={h} fill="url(#gradienteBarra)" opacity={selezionata ? 1 : 0.85} rx={5} />
+                  <rect x={10} y={180 - h} width={30} height={h} fill="var(--accent)" opacity={selezionata ? 1 : 0.8} rx={4} />
                   <text x={25} y={195} textAnchor="middle" fontSize="10" fill="var(--text-dim)" fontWeight={selezionata ? 700 : 400}>{MESI[c.mese - 1]}</text>
                   <text x={25} y={170 - h} textAnchor="middle" fontSize="10" fontWeight={600} fill="var(--text)">{c.nettoPagato.toFixed(0)}</text>
                 </g>

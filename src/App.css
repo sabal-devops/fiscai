@@ -1,18 +1,18 @@
 :root {
-  --bg: #0a0e18;
-  --bg-elevated: #121a2b;
-  --bg-nested: #0d1320;
-  --border: #212c44;
+  --bg: #161b26;
+  --bg-elevated: #1e2432;
+  --bg-nested: #262d3d;
+  --border: #323a4c;
   --text: #e8ecf5;
-  --text-dim: #8d98b8;
-  --accent: #4c8dff;
-  --accent-dim: rgba(76, 141, 255, 0.14);
-  --ok: #34d399;
-  --ok-dim: rgba(52, 211, 153, 0.14);
-  --warn: #fbbf24;
-  --warn-dim: rgba(251, 191, 36, 0.14);
-  --danger: #f3607a;
-  --danger-dim: rgba(243, 96, 122, 0.14);
+  --text-dim: #9aa3ba;
+  --accent: #5b8cff;
+  --accent-dim: rgba(91, 140, 255, 0.12);
+  --ok: #3ecf8e;
+  --ok-dim: rgba(62, 207, 142, 0.12);
+  --warn: #f0b429;
+  --warn-dim: rgba(240, 180, 41, 0.12);
+  --danger: #ef5a6f;
+  --danger-dim: rgba(239, 90, 111, 0.12);
   --radius: 10px;
 }
 
@@ -50,7 +50,7 @@ body {
 }
 
 .sidebar {
-  width: 232px;
+  width: 68px;
   flex-shrink: 0;
   background: var(--bg-elevated);
   border-right: 1px solid var(--border);
@@ -58,10 +58,20 @@ body {
   position: sticky;
   top: 0;
   height: 100vh;
+  overflow-x: hidden;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
+  transition: width 0.15s ease;
+  z-index: 10;
 }
+.sidebar:hover { width: 232px; }
+.sidebar:not(:hover) .sidebar-text { display: none; }
+.sidebar:not(:hover) .sidebar-brand { justify-content: center; padding: 18px 0; }
+.sidebar:not(:hover) .nav-sezione-titolo { text-align: center; padding: 8px 0 6px; }
+.sidebar:not(:hover) nav button { justify-content: center; }
+.sidebar:not(:hover) .sidebar-footer { justify-content: center; margin: 10px 6px; }
+.sidebar:not(:hover) .sidebar-toggle-tema { padding: 9px 2px; font-size: 11px; }
 
 .sidebar-brand {
   display: flex;
@@ -74,7 +84,7 @@ body {
   width: 30px;
   height: 30px;
   border-radius: 8px;
-  background: linear-gradient(135deg, var(--accent), #7cc7ff);
+  background: var(--accent);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -167,8 +177,7 @@ body {
   border-radius: var(--radius);
   padding: 18px 22px;
   margin-bottom: 18px;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08), 0 1px 1px rgba(0, 0, 0, 0.04);
-  transition: border-color 0.15s, box-shadow 0.15s;
+  transition: border-color 0.15s;
 }
 
 .barra-dashboard { cursor: pointer; }
@@ -215,7 +224,7 @@ body {
 }
 
 button.primary {
-  background: linear-gradient(135deg, var(--accent), #3f74e0);
+  background: var(--accent);
   color: white;
   border: none;
   border-radius: 7px;
@@ -223,11 +232,9 @@ button.primary {
   font-size: 14px;
   font-weight: 600;
   cursor: pointer;
-  box-shadow: 0 2px 8px rgba(76, 141, 255, 0.35);
-  transition: filter 0.12s, transform 0.08s;
+  transition: filter 0.12s;
 }
 button.primary:hover { filter: brightness(1.08); }
-button.primary:active { transform: translateY(1px); }
 
 button.secondary {
   background: transparent;

@@ -97,7 +97,7 @@ function App() {
       <aside className="sidebar">
         <div className="sidebar-brand">
           <div className="logo">FA</div>
-          <div>
+          <div className="sidebar-text">
             <h1>FiscAI</h1>
             <div className="sottotitolo">Gestione fiscale personale</div>
           </div>
@@ -105,27 +105,27 @@ function App() {
         <nav>
           {SEZIONI.map((sezione) => (
             <div key={sezione.titolo} className="nav-sezione">
-              <div className="nav-sezione-titolo">{sezione.titolo}</div>
+              <div className="nav-sezione-titolo sidebar-text">{sezione.titolo}</div>
               {sezione.voci.map((v) => (
-                <button key={v.id} className={pagina === v.id ? 'active' : ''} onClick={() => setPagina(v.id)}>
+                <button key={v.id} className={pagina === v.id ? 'active' : ''} onClick={() => setPagina(v.id)} title={v.label}>
                   <v.Icon />
-                  <span>{v.label}</span>
+                  <span className="sidebar-text">{v.label}</span>
                 </button>
               ))}
             </div>
           ))}
         </nav>
         <button
-          className="secondary"
+          className="secondary sidebar-toggle-tema"
           style={{ margin: '0 10px 10px' }}
           title={tema === 'scuro' ? 'Passa al tema chiaro' : 'Passa al tema scuro'}
           onClick={() => setTema(tema === 'scuro' ? 'chiaro' : 'scuro')}
         >
-          {tema === 'scuro' ? 'Tema chiaro' : 'Tema scuro'}
+          {tema === 'scuro' ? 'Chiaro' : 'Scuro'}
         </button>
         <div className="sidebar-footer">
           <span className="dot" />
-          Dati salvati solo su questo PC
+          <span className="sidebar-text">Dati salvati solo su questo PC</span>
         </div>
       </aside>
       <main className="main-content">
