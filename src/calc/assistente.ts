@@ -8,6 +8,34 @@ export interface RispostaAssistente {
   testo: string;
 }
 
+export interface StatoOllama {
+  raggiungibile: boolean;
+  modelli: string[];
+  errore?: string;
+}
+
+// Verifica se Ollama è raggiungibile su questo endpoint e quali modelli ha già scaricati: così l'app
+// può proporre un elenco reale invece di far scrivere a mano il nome esatto del modello (sbagliarlo,
+// anche solo per la versione/dimensione, es. "llama3.2" invece di "llama3.2:3b", dà un errore 404).
+export async function verificaOllama(endpoint: string): Promise<StatoOllama> {
+  const url = endpoint.replace(/\/$/, '') + '/api/tags';
+  try {
+    const risposta = await fetch(url, { signal: AbortSignal.timeout(4000) });
+    if (!risposta.ok) {
+      return { raggiungibile: false, modelli: [], errore: `Risposta ${risposta.status} da Ollama.` };
+    }
+    const dati = await risposta.json();
+    const modelli: string[] = (dati.models ?? []).map((m: { name: string }) => m.name);
+    return { raggiungibile: true, modelli };
+  } catch (err) {
+    return {
+      raggiungibile: false,
+      modelli: [],
+      errore: `Impossibile contattare Ollama su ${endpoint}. Verifica che sia avviato (icona nella barra delle applicazioni) e riprova. Dettaglio: ${(err as Error).message}`,
+    };
+  }
+}
+
 const PROMPT_SISTEMA = `Sei l'assistente di FiscAI, un'app che aiuta un dipendente privato italiano (senza partita IVA)
 a capire cedolini, detrazioni fiscali e scadenze. Rispondi in italiano, in modo breve e concreto.
 Se la domanda riguarda la detraibilità di una spesa medica, ricorda: sono detraibili al 19% (oltre la franchigia

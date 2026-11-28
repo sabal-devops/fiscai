@@ -225,7 +225,7 @@ const IMPOSTAZIONI_DEFAULT: ImpostazioniApp = {
   annoFiscaleCorrente: new Date().getFullYear(),
   assistenteAbilitato: false,
   assistenteEndpoint: 'http://localhost:11434',
-  assistenteModello: 'llama3.2',
+  assistenteModello: 'llama3.2:3b',
 };
 
 export async function getImpostazioni(): Promise<ImpostazioniApp> {

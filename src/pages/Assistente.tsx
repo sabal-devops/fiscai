@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { ImpostazioniApp } from '../types';
 import { getImpostazioni, salvaImpostazioni } from '../db';
-import { chiediAssistente } from '../calc/assistente';
+import { chiediAssistente, verificaOllama, type StatoOllama } from '../calc/assistente';
 import { isOrigineLocaleOLan } from '../ambiente';
 
 export function Assistente() {
@@ -10,10 +10,22 @@ export function Assistente() {
   const [risposta, setRisposta] = useState<{ ok: boolean; testo: string } | null>(null);
   const [caricando, setCaricando] = useState(false);
   const [dettagliAperti, setDettagliAperti] = useState(false);
+  const [statoOllama, setStatoOllama] = useState<StatoOllama | null>(null);
+  const [verificando, setVerificando] = useState(false);
 
   useEffect(() => {
-    getImpostazioni().then(setImpostazioni);
+    getImpostazioni().then((imp) => {
+      setImpostazioni(imp);
+      if (imp.assistenteAbilitato && isOrigineLocaleOLan()) verifica(imp.assistenteEndpoint);
+    });
   }, []);
+
+  async function verifica(endpoint: string) {
+    setVerificando(true);
+    const stato = await verificaOllama(endpoint);
+    setStatoOllama(stato);
+    setVerificando(false);
+  }
 
   function aggiorna<K extends keyof ImpostazioniApp>(campo: K, valore: ImpostazioniApp[K]) {
     if (!impostazioni) return;
@@ -68,6 +80,27 @@ export function Assistente() {
 
         {impostazioni.assistenteAbilitato && !suPaginaPubblicata && (
           <>
+            <div className="toolbar" style={{ marginBottom: 10 }}>
+              {verificando && <span className="badge warn">Verifica in corso...</span>}
+              {!verificando && statoOllama?.raggiungibile && (
+                <span className="badge ok">Ollama connesso · {statoOllama.modelli.length} modelli disponibili</span>
+              )}
+              {!verificando && statoOllama && !statoOllama.raggiungibile && (
+                <span className="badge danger">Ollama non raggiungibile</span>
+              )}
+              <button className="secondary" onClick={() => verifica(impostazioni.assistenteEndpoint)} disabled={verificando}>
+                Verifica connessione
+              </button>
+            </div>
+            {statoOllama && !statoOllama.raggiungibile && (
+              <div className="anomalia">{statoOllama.errore}</div>
+            )}
+            {statoOllama?.raggiungibile && !statoOllama.modelli.includes(impostazioni.assistenteModello) && (
+              <div className="anomalia">
+                Il modello impostato ("{impostazioni.assistenteModello}") non risulta tra quelli scaricati.
+                Scegline uno qui sotto in "Impostazioni e dettagli tecnici".
+              </div>
+            )}
             <div className="field">
               <textarea
                 value={domanda}
@@ -99,7 +132,9 @@ export function Assistente() {
           <>
             <p className="card-sottotitolo">
               Serve avere <strong>Ollama</strong> installato e avviato (<a href="https://ollama.com" target="_blank" rel="noreferrer" style={{ color: 'var(--accent)' }}>ollama.com</a>)
-              con almeno un modello scaricato (es. <code className="formula" style={{ padding: '1px 6px' }}>ollama pull llama3.2</code>).
+              con almeno un modello scaricato (es. <code className="formula" style={{ padding: '1px 6px' }}>ollama pull llama3.2:3b</code>). Il nome del modello deve
+              corrispondere esattamente a quello scaricato, versione/dimensione inclusa: usa il menu "Verifica
+              connessione" qui sopra per scegliere tra quelli che hai già, senza doverli scrivere a mano.
               Funziona solo in locale (collegamento "FiscAI (con assistente)" sul Desktop, o <code className="formula" style={{ padding: '1px 6px' }}>npm run dev</code>):
               i browser bloccano per sicurezza (Private Network Access) i siti pubblici che contattano `localhost`, e questo non si può configurare diversamente.
             </p>
@@ -114,8 +149,17 @@ export function Assistente() {
                 <input value={impostazioni.assistenteEndpoint} onChange={(e) => aggiorna('assistenteEndpoint', e.target.value)} />
               </div>
               <div className="field">
-                <label>Nome del modello</label>
-                <input value={impostazioni.assistenteModello} onChange={(e) => aggiorna('assistenteModello', e.target.value)} />
+                <label>Modello</label>
+                {statoOllama?.raggiungibile && statoOllama.modelli.length > 0 ? (
+                  <select value={impostazioni.assistenteModello} onChange={(e) => aggiorna('assistenteModello', e.target.value)}>
+                    {!statoOllama.modelli.includes(impostazioni.assistenteModello) && (
+                      <option value={impostazioni.assistenteModello}>{impostazioni.assistenteModello} (non trovato)</option>
+                    )}
+                    {statoOllama.modelli.map((m) => <option key={m} value={m}>{m}</option>)}
+                  </select>
+                ) : (
+                  <input value={impostazioni.assistenteModello} onChange={(e) => aggiorna('assistenteModello', e.target.value)} />
+                )}
               </div>
             </div>
           </>
