@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import type { ImpostazioniApp } from '../types';
 import { getImpostazioni, salvaImpostazioni } from '../db';
 import { chiediAssistente } from '../calc/assistente';
+import { isOrigineLocaleOLan } from '../ambiente';
 
 export function Assistente() {
   const [impostazioni, setImpostazioni] = useState<ImpostazioniApp | null>(null);
@@ -32,8 +33,7 @@ export function Assistente() {
 
   if (!impostazioni) return <div className="empty-state">Caricamento...</div>;
 
-  const suPaginaPubblicata = typeof window !== 'undefined'
-    && !['localhost', '127.0.0.1'].includes(window.location.hostname);
+  const suPaginaPubblicata = !isOrigineLocaleOLan();
 
   return (
     <div>
@@ -102,6 +102,11 @@ export function Assistente() {
               con almeno un modello scaricato (es. <code className="formula" style={{ padding: '1px 6px' }}>ollama pull llama3.2</code>).
               Funziona solo in locale (collegamento "FiscAI (con assistente)" sul Desktop, o <code className="formula" style={{ padding: '1px 6px' }}>npm run dev</code>):
               i browser bloccano per sicurezza (Private Network Access) i siti pubblici che contattano `localhost`, e questo non si può configurare diversamente.
+            </p>
+            <p className="card-sottotitolo">
+              Se apri FiscAI dal telefono mentre sei sulla stessa rete Wi-Fi di casa (vedi la guida sul PC per
+              l'indirizzo da usare), ricordati di cambiare qui sotto "Indirizzo Ollama" da <code className="formula" style={{ padding: '1px 6px' }}>http://localhost:11434</code> all'indirizzo
+              del PC sulla rete (es. <code className="formula" style={{ padding: '1px 6px' }}>http://192.168.1.50:11434</code>): dal telefono "localhost" indicherebbe il telefono stesso, non il PC.
             </p>
             <div className="form-grid">
               <div className="field">

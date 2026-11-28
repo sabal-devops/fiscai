@@ -128,6 +128,59 @@ ${testoPdf.slice(0, 6000)}
   }
 }
 
+export interface CampiSpesaFissaSuggeriti {
+  ok: boolean;
+  errore?: string;
+  descrizione?: string;
+  importo?: number;
+  dataScadenza?: string;
+}
+
+// Come estraiCampiSpesaMedica, ma per documenti di spese fisse (bollo auto, polizze assicurative...):
+// propone descrizione/importo/scadenza da un testo, l'utente rivede sempre prima di salvare.
+export async function estraiCampiSpesaFissa(
+  testoDocumento: string,
+  endpoint: string,
+  modello: string,
+): Promise<CampiSpesaFissaSuggeriti> {
+  const url = endpoint.replace(/\/$/, '') + '/api/generate';
+  const prompt = `Leggi questo testo (bollo auto, polizza assicurativa o documento di spesa simile) e
+restituisci SOLO un oggetto JSON (nessun testo prima o dopo) con questi campi:
+{"descrizione": "breve descrizione, es. nome della compagnia o del veicolo", "importo": numero (0 se non trovato),
+"dataScadenza": "AAAA-MM-GG oppure stringa vuota se non trovata"}
+
+Testo del documento:
+"""
+${testoDocumento.slice(0, 4000)}
+"""`;
+  try {
+    const risposta = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ model: modello, prompt, stream: false, format: 'json' }),
+    });
+    if (!risposta.ok) {
+      return { ok: false, errore: `Ollama ha risposto con errore ${risposta.status}. Verifica che il modello "${modello}" sia installato.` };
+    }
+    const dati = await risposta.json();
+    const testoRisposta: string = dati.response ?? '';
+    const match = testoRisposta.match(/\{[\s\S]*\}/);
+    if (!match) return { ok: false, errore: 'La risposta dell\'assistente non conteneva dati riconoscibili.' };
+    const campi = JSON.parse(match[0]);
+    return {
+      ok: true,
+      descrizione: typeof campi.descrizione === 'string' ? campi.descrizione : undefined,
+      importo: typeof campi.importo === 'number' ? campi.importo : undefined,
+      dataScadenza: typeof campi.dataScadenza === 'string' && campi.dataScadenza ? campi.dataScadenza : undefined,
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      errore: `Impossibile contattare Ollama su ${endpoint}. Verifica che Ollama sia avviato sul tuo PC. Dettaglio: ${(err as Error).message}`,
+    };
+  }
+}
+
 export async function chiediAssistente(
   domanda: string,
   endpoint: string,

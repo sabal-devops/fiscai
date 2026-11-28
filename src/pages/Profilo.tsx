@@ -18,6 +18,7 @@ const PROFILO_VUOTO: ProfiloType = {
   mutuo: { attivo: false, interessiAnnui: 0, tipo: 'prima_casa' },
   affittoMensile: 0,
   finanziamenti: [],
+  fondoSanitarioNome: '',
   addizionaleRegionalePct: 0,
   addizionaleComunalePct: 0,
   aggiornatoIl: '',
@@ -235,6 +236,20 @@ export function Profilo() {
             <button className="danger-text" onClick={() => rimuoviImmobile(im.id)}>Rimuovi</button>
           </div>
         ))}
+      </div>
+
+      <div className="card">
+        <h2>Fondo sanitario integrativo</h2>
+        <p className="card-sottotitolo">
+          Se hai un fondo sanitario (es. aziendale, tipo "Blue Assistance"), impostalo qui: FiscAI ti
+          ricorderà di fare richiesta di rimborso per ogni spesa medica che inserisci in "Spese mediche".
+        </p>
+        <div className="form-grid">
+          <div className="field">
+            <label>Nome del fondo (vuoto se non ne hai uno)</label>
+            <input value={profilo.fondoSanitarioNome} onChange={(e) => aggiorna('fondoSanitarioNome', e.target.value)} placeholder="es. Blue Assistance" />
+          </div>
+        </div>
       </div>
 
       <div className="card">

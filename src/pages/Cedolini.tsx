@@ -5,6 +5,7 @@ import { estraiTestoPdf, estraiCampiCedolino } from '../calc/pdfParser';
 import { estraiCampiCedolinoConAi } from '../calc/assistente';
 import { analizzaCedolino } from '../calc/anomalie';
 import { TestoEspandibile } from '../components/TestoEspandibile';
+import { isOrigineLocaleOLan } from '../ambiente';
 
 // Unici campi numerici del cedolino che ha senso chiedere all'assistente IA come ripiego: gli altri
 // campi mancanti segnalati dal parser (es. "anno (trovato...)") non sono chiavi dirette di Cedolino.
@@ -70,9 +71,7 @@ export function Cedolini() {
     getImpostazioni().then(setImpostazioni);
   }, []);
 
-  const suPaginaPubblicata = typeof window !== 'undefined'
-    && !['localhost', '127.0.0.1'].includes(window.location.hostname);
-  const assistenteDisponibile = !!impostazioni?.assistenteAbilitato && !suPaginaPubblicata;
+  const assistenteDisponibile = !!impostazioni?.assistenteAbilitato && isOrigineLocaleOLan();
   const campiMancantiPerAi = campiMancanti.filter((c) =>
     (CAMPI_NUMERICI_RICHIEDIBILI_AD_AI as readonly string[]).includes(c),
   );

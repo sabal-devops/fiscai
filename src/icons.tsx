@@ -37,3 +37,6 @@ export const IconMessage = ({ size = 18 }: IconProps) => (
 export const IconDownload = ({ size = 18 }: IconProps) => (
   <svg width={size} height={size} viewBox="0 0 24 24" {...base}><path d="M12 3v12M7 11l5 5 5-5" /><path d="M4 19h16" /></svg>
 );
+export const IconWallet = ({ size = 18 }: IconProps) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" {...base}><rect x="3" y="6" width="18" height="13" rx="2" /><path d="M3 10h18" /><circle cx="16" cy="14.5" r="1.2" fill="currentColor" stroke="none" /></svg>
+);

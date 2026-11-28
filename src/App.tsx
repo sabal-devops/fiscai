@@ -5,6 +5,7 @@ import { Cedolini } from './pages/Cedolini';
 import { Presenze } from './pages/Presenze';
 import { Contratto } from './pages/Contratto';
 import { SpeseMediche } from './pages/SpeseMediche';
+import { SpeseFisse } from './pages/SpeseFisse';
 import { Checklist730 } from './pages/Checklist730';
 import { Routine } from './pages/Routine';
 import { Assistente } from './pages/Assistente';
@@ -13,10 +14,11 @@ import { Dashboard } from './pages/Dashboard';
 import { Export } from './pages/Export';
 import {
   IconHome, IconChecklist, IconUser, IconDocument, IconClock, IconBriefcase,
-  IconHeart, IconShield, IconCalendar, IconMessage, IconDownload,
+  IconHeart, IconShield, IconCalendar, IconMessage, IconDownload, IconWallet,
 } from './icons';
+import { isOrigineLocaleOLan } from './ambiente';
 
-type Pagina = 'dashboard' | 'routine' | 'profilo' | 'cedolini' | 'presenze' | 'contratto' | 'spese' | 'checklist' | 'scadenzario' | 'assistente' | 'export';
+type Pagina = 'dashboard' | 'routine' | 'profilo' | 'cedolini' | 'presenze' | 'contratto' | 'spese' | 'spesefisse' | 'checklist' | 'scadenzario' | 'assistente' | 'export';
 
 interface VoceMenu { id: Pagina; label: string; Icon: (p: { size?: number }) => React.JSX.Element; }
 interface SezioneMenu { titolo: string; voci: VoceMenu[]; }
@@ -42,6 +44,7 @@ const SEZIONI: SezioneMenu[] = [
     titolo: 'Spese e detrazioni',
     voci: [
       { id: 'spese', label: 'Spese mediche', Icon: IconHeart },
+      { id: 'spesefisse', label: 'Bollo e assicurazioni', Icon: IconWallet },
       { id: 'checklist', label: 'Documenti per il 730', Icon: IconShield },
     ],
   },
@@ -80,8 +83,20 @@ function App() {
     try { localStorage.setItem('fiscai-tema', tema); } catch { /* localStorage non disponibile: va bene lo stesso */ }
   }, [tema]);
 
+  const suSitoPubblico = !isOrigineLocaleOLan();
+  const sezioneCorrente = SEZIONI.find((s) => s.voci.some((v) => v.id === pagina));
+  const voceCorrente = sezioneCorrente?.voci.find((v) => v.id === pagina);
+
   return (
-    <div className="app-shell">
+    <div className="app-shell" style={{ flexDirection: 'column' }}>
+      {suSitoPubblico && (
+        <div style={{ background: 'var(--warn)', color: '#1a1200', padding: '8px 16px', fontSize: 13, textAlign: 'center' }}>
+          Stai usando la versione pubblica dimostrativa di FiscAI: quello che inserisci qui resta solo in
+          questo browser e <strong>non si unisce ai tuoi dati reali</strong>. Per i tuoi dati veri, usa il
+          collegamento "FiscAI (con assistente)" sul tuo Desktop.
+        </div>
+      )}
+      <div style={{ display: 'flex', flex: 1, minHeight: 0 }}>
       <aside className="sidebar">
         <div className="toolbar" style={{ padding: '0 16px' }}>
           <h1 style={{ margin: 0 }}>FiscAI</h1>
@@ -108,6 +123,10 @@ function App() {
         </nav>
       </aside>
       <main className="main-content">
+        <div className="page-header">
+          <div className="breadcrumb">{sezioneCorrente?.titolo ?? 'FiscAI'}</div>
+          <h2>{voceCorrente?.label ?? ''}</h2>
+        </div>
         {pagina === 'dashboard' && <Dashboard />}
         {pagina === 'routine' && <Routine />}
         {pagina === 'profilo' && <Profilo />}
@@ -115,11 +134,13 @@ function App() {
         {pagina === 'presenze' && <Presenze />}
         {pagina === 'contratto' && <Contratto />}
         {pagina === 'spese' && <SpeseMediche />}
+        {pagina === 'spesefisse' && <SpeseFisse />}
         {pagina === 'checklist' && <Checklist730 />}
         {pagina === 'scadenzario' && <Scadenzario />}
         {pagina === 'assistente' && <Assistente />}
         {pagina === 'export' && <Export />}
       </main>
+      </div>
     </div>
   );
 }

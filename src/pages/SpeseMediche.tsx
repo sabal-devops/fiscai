@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import type { SpesaMedica, ImpostazioniApp } from '../types';
-import { listaSpeseMediche, salvaSpesaMedica, eliminaSpesaMedica, nuovoId, salvaAllegatoSpesa, getAllegatoSpesa, eliminaAllegatoSpesa, getImpostazioni } from '../db';
+import type { SpesaMedica, ImpostazioniApp, Profilo } from '../types';
+import { listaSpeseMediche, salvaSpesaMedica, eliminaSpesaMedica, nuovoId, salvaAllegatoSpesa, getAllegatoSpesa, eliminaAllegatoSpesa, getImpostazioni, getProfilo } from '../db';
 import { calcolaDetrazioneSpeseMediche } from '../calc/detrazioniMediche';
 import { estraiCampiSpesaMedica, type CampiSpesaSuggeriti } from '../calc/assistente';
 import { estraiTestoPdf } from '../calc/pdfParser';
+import { isOrigineLocaleOLan } from '../ambiente';
 
 const CATEGORIE_DETRAIBILI = [
   'Visita specialistica',
@@ -24,6 +25,7 @@ function spesaVuota(): SpesaMedica {
     descrizione: '',
     categoria: 'Visita specialistica',
     rimborsatoDaFondoSanitario: 0,
+    rimborsoRichiesto: false,
   };
 }
 
@@ -36,6 +38,7 @@ export function SpeseMediche() {
   const [allegatoFormFile, setAllegatoFormFile] = useState<File | null>(null);
   const inputAllegatoRef = useRef<HTMLInputElement>(null);
   const [impostazioni, setImpostazioni] = useState<ImpostazioniApp | null>(null);
+  const [profilo, setProfilo] = useState<Profilo | undefined>();
   const [aiAperta, setAiAperta] = useState(false);
   const [testoDaAnalizzare, setTestoDaAnalizzare] = useState('');
   const [analizzando, setAnalizzando] = useState(false);
@@ -50,11 +53,9 @@ export function SpeseMediche() {
     }
     setAllegatiPresenti(presenti);
   }
-  useEffect(() => { ricarica(); getImpostazioni().then(setImpostazioni); }, []);
+  useEffect(() => { ricarica(); getImpostazioni().then(setImpostazioni); getProfilo().then(setProfilo); }, []);
 
-  const suPaginaPubblicata = typeof window !== 'undefined'
-    && !['localhost', '127.0.0.1'].includes(window.location.hostname);
-  const assistenteDisponibile = !!impostazioni?.assistenteAbilitato && !suPaginaPubblicata;
+  const assistenteDisponibile = !!impostazioni?.assistenteAbilitato && isOrigineLocaleOLan();
 
   async function apriAllegato(spesaId: string) {
     const allegato = await getAllegatoSpesa(spesaId);
@@ -206,9 +207,16 @@ export function SpeseMediche() {
             data, importo pagato e una breve descrizione (es. "visita dentista").
           </div>
         )}
+        {profilo?.fondoSanitarioNome && spese.some((s) => !s.rimborsoRichiesto) && (
+          <div className="anomalia">
+            Hai {spese.filter((s) => !s.rimborsoRichiesto).length} spesa/e per cui non risulta ancora fatta
+            la richiesta di rimborso a {profilo.fondoSanitarioNome}. Apri la spesa e spunta "Richiesta di
+            rimborso già fatta" quando l'avrai inviata.
+          </div>
+        )}
         {spese.length > 0 && (
           <table>
-            <thead><tr><th>Data</th><th>Descrizione</th><th>Categoria</th><th>Importo</th><th>Rimborsato</th><th>Allegato</th><th></th></tr></thead>
+            <thead><tr><th>Data</th><th>Descrizione</th><th>Categoria</th><th>Importo</th><th>Rimborsato</th>{profilo?.fondoSanitarioNome && <th>Rimborso richiesto</th>}<th>Allegato</th><th></th></tr></thead>
             <tbody>
               {spese.map((s) => (
                 <tr key={s.id}>
@@ -217,6 +225,7 @@ export function SpeseMediche() {
                   <td>{s.categoria}</td>
                   <td>€{s.importo.toFixed(2)}</td>
                   <td>{s.rimborsatoDaFondoSanitario > 0 ? `€${s.rimborsatoDaFondoSanitario.toFixed(2)}` : '-'}</td>
+                  {profilo?.fondoSanitarioNome && <td>{s.rimborsoRichiesto ? <span className="badge ok">Fatta</span> : <span className="badge warn">Da fare</span>}</td>}
                   <td>
                     {allegatiPresenti.has(s.id)
                       ? <button className="secondary" onClick={() => apriAllegato(s.id)}>Apri</button>
@@ -259,6 +268,14 @@ export function SpeseMediche() {
               <label>Rimborsato dal fondo sanitario (€)</label>
               <input type="number" value={form.rimborsatoDaFondoSanitario} onChange={(e) => aggiorna('rimborsatoDaFondoSanitario', parseFloat(e.target.value) || 0)} />
             </div>
+            {profilo?.fondoSanitarioNome && (
+              <div className="field">
+                <label>
+                  <input type="checkbox" checked={form.rimborsoRichiesto} onChange={(e) => aggiorna('rimborsoRichiesto', e.target.checked)} style={{ marginRight: 6 }} />
+                  Richiesta di rimborso a {profilo.fondoSanitarioNome} già fatta
+                </label>
+              </div>
+            )}
           </div>
           <div className="field" style={{ marginTop: 12 }}>
             <label>Scontrino/fattura (facoltativo, resta solo nel tuo browser)</label>

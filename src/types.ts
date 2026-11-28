@@ -50,6 +50,9 @@ export interface Profilo {
   mutuo: Mutuo;
   affittoMensile: number; // 0 se non in affitto; utile per avere un quadro completo delle spese fisse, non dà detrazioni dirette nel regime ordinario
   finanziamenti: Finanziamento[]; // rate di prestiti/finanziamenti (es. auto): solo per tenerne traccia, non ha effetti fiscali diretti
+  // Fondo sanitario integrativo (es. welfare aziendale, "Blue Assistance"): se impostato, FiscAI ricorda
+  // di fare richiesta di rimborso per ogni spesa medica non ancora richiesta (vedi SpesaMedica.rimborsoRichiesto).
+  fondoSanitarioNome: string;
 
   // Aliquote addizionali IRPEF (facoltative, dipendono dal comune/regione di domicilio fiscale).
   // Se non conosciute, lasciare a 0: la verifica sulle addizionali verrà saltata e segnalata come non disponibile.
@@ -158,6 +161,20 @@ export interface SpesaMedica {
   categoria: string;
   rimborsatoDaFondoSanitario: number; // importo già rimborsato da un fondo sanitario integrativo (es. welfare aziendale):
   // la parte rimborsata NON è detraibile nel 730, solo l'eventuale residuo pagato di tasca propria.
+  rimborsoRichiesto: boolean; // hai già fatto la richiesta di rimborso al fondo sanitario per questa spesa?
+}
+
+// Spese fisse/ricorrenti non legate al lavoro (bollo auto, assicurazioni...): tenute separate dalle
+// spese mediche perché non danno detrazione 730, ma vanno comunque monitorate e pagate per tempo.
+export interface SpesaFissa {
+  id: string;
+  tipo: 'bollo_auto' | 'assicurazione_auto' | 'assicurazione_casa' | 'altro';
+  descrizione: string;
+  importo: number;
+  dataScadenza: string; // ISO date: entro quando va pagata
+  pagato: boolean;
+  ricorrenzaAnnuale: boolean; // es. il bollo auto si ripresenta ogni anno
+  note: string;
 }
 
 export interface Scadenza {

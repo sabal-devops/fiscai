@@ -5,12 +5,13 @@ import type {
   Presenza,
   DocumentoContrattuale,
   SpesaMedica,
+  SpesaFissa,
   Scadenza,
   ImpostazioniApp,
 } from './types';
 
 const DB_NAME = 'fiscai-db';
-const DB_VERSION = 3;
+const DB_VERSION = 4;
 
 let dbPromise: Promise<IDBPDatabase> | null = null;
 
@@ -45,6 +46,9 @@ function getDb(): Promise<IDBPDatabase> {
         if (!db.objectStoreNames.contains('impostazioni')) {
           db.createObjectStore('impostazioni');
         }
+        if (!db.objectStoreNames.contains('speseFisse')) {
+          db.createObjectStore('speseFisse', { keyPath: 'id' });
+        }
       },
     });
   }
@@ -61,7 +65,7 @@ export async function getProfilo(): Promise<Profilo | undefined> {
   const p = await db.get('profilo', 'singleton');
   if (!p) return p;
   // Retrocompatibilità: profili salvati prima dell'introduzione di questi campi non li hanno.
-  return { affittoMensile: 0, finanziamenti: [], ...p };
+  return { affittoMensile: 0, finanziamenti: [], fondoSanitarioNome: '', ...p };
 }
 
 export async function salvaProfilo(profilo: Profilo): Promise<void> {
@@ -142,7 +146,8 @@ export async function eliminaDocumento(id: string): Promise<void> {
 export async function listaSpeseMediche(): Promise<SpesaMedica[]> {
   const db = await getDb();
   const tutte = await db.getAll('speseMediche');
-  return tutte.sort((a, b) => a.data.localeCompare(b.data));
+  // Retrocompatibilità: spese salvate prima dell'introduzione del promemoria di rimborso.
+  return tutte.map((s) => ({ rimborsoRichiesto: false, ...s })).sort((a, b) => a.data.localeCompare(b.data));
 }
 
 export async function salvaSpesaMedica(s: SpesaMedica): Promise<void> {
@@ -178,6 +183,23 @@ export async function getAllegatoSpesa(spesaId: string): Promise<AllegatoSpesa |
 export async function eliminaAllegatoSpesa(spesaId: string): Promise<void> {
   const db = await getDb();
   await db.delete('allegatiSpeseMediche', spesaId);
+}
+
+// --- Spese fisse (bollo auto, assicurazioni, ecc.) ---
+export async function listaSpeseFisse(): Promise<SpesaFissa[]> {
+  const db = await getDb();
+  const tutte = await db.getAll('speseFisse');
+  return tutte.sort((a, b) => a.dataScadenza.localeCompare(b.dataScadenza));
+}
+
+export async function salvaSpesaFissa(s: SpesaFissa): Promise<void> {
+  const db = await getDb();
+  await db.put('speseFisse', s);
+}
+
+export async function eliminaSpesaFissa(id: string): Promise<void> {
+  const db = await getDb();
+  await db.delete('speseFisse', id);
 }
 
 // --- Scadenze ---
@@ -242,17 +264,18 @@ export async function listaCompletamentiRoutine(): Promise<string[]> {
 
 // --- Export/Import completo (per backup manuale) ---
 export async function esportaTuttoJson(): Promise<string> {
-  const [profilo, cedolini, presenze, documenti, speseMediche, scadenze, impostazioni] = await Promise.all([
+  const [profilo, cedolini, presenze, documenti, speseMediche, speseFisse, scadenze, impostazioni] = await Promise.all([
     getProfilo(),
     listaCedolini(),
     listaPresenze(),
     listaDocumenti(),
     listaSpeseMediche(),
+    listaSpeseFisse(),
     listaScadenze(),
     getImpostazioni(),
   ]);
   return JSON.stringify(
-    { profilo, cedolini, presenze, documenti, speseMediche, scadenze, impostazioni },
+    { profilo, cedolini, presenze, documenti, speseMediche, speseFisse, scadenze, impostazioni },
     null,
     2,
   );
@@ -262,7 +285,7 @@ export async function importaTuttoJson(json: string): Promise<void> {
   const dati = JSON.parse(json);
   const db = await getDb();
   const tx = db.transaction(
-    ['profilo', 'cedolini', 'presenze', 'documenti', 'speseMediche', 'scadenze', 'impostazioni'],
+    ['profilo', 'cedolini', 'presenze', 'documenti', 'speseMediche', 'speseFisse', 'scadenze', 'impostazioni'],
     'readwrite',
   );
   if (dati.profilo) await tx.objectStore('profilo').put(dati.profilo, 'singleton');
@@ -270,6 +293,7 @@ export async function importaTuttoJson(json: string): Promise<void> {
   for (const p of dati.presenze ?? []) await tx.objectStore('presenze').put(p);
   for (const d of dati.documenti ?? []) await tx.objectStore('documenti').put(d);
   for (const s of dati.speseMediche ?? []) await tx.objectStore('speseMediche').put(s);
+  for (const s of dati.speseFisse ?? []) await tx.objectStore('speseFisse').put(s);
   for (const s of dati.scadenze ?? []) await tx.objectStore('scadenze').put(s);
   if (dati.impostazioni) await tx.objectStore('impostazioni').put(dati.impostazioni, 'singleton');
   await tx.done;
