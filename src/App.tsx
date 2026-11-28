@@ -17,6 +17,7 @@ import {
   IconHeart, IconShield, IconCalendar, IconMessage, IconDownload, IconWallet,
 } from './icons';
 import { isOrigineLocaleOLan } from './ambiente';
+import { LandingPubblica } from './LandingPubblica';
 
 type Pagina = 'dashboard' | 'routine' | 'profilo' | 'cedolini' | 'presenze' | 'contratto' | 'spese' | 'spesefisse' | 'checklist' | 'scadenzario' | 'assistente' | 'export';
 
@@ -87,16 +88,12 @@ function App() {
   const sezioneCorrente = SEZIONI.find((s) => s.voci.some((v) => v.id === pagina));
   const voceCorrente = sezioneCorrente?.voci.find((v) => v.id === pagina);
 
+  if (suSitoPubblico) {
+    return <LandingPubblica />;
+  }
+
   return (
-    <div className="app-shell" style={{ flexDirection: 'column' }}>
-      {suSitoPubblico && (
-        <div style={{ background: 'var(--warn)', color: '#1a1200', padding: '8px 16px', fontSize: 13, textAlign: 'center' }}>
-          Stai usando la versione pubblica dimostrativa di FiscAI: quello che inserisci qui resta solo in
-          questo browser e <strong>non si unisce ai tuoi dati reali</strong>. Per i tuoi dati veri, usa il
-          collegamento "FiscAI (con assistente)" sul tuo Desktop.
-        </div>
-      )}
-      <div style={{ display: 'flex', flex: 1, minHeight: 0 }}>
+    <div className="app-shell">
       <aside className="sidebar">
         <div className="toolbar" style={{ padding: '0 16px' }}>
           <h1 style={{ margin: 0 }}>FiscAI</h1>
@@ -140,7 +137,6 @@ function App() {
         {pagina === 'assistente' && <Assistente />}
         {pagina === 'export' && <Export />}
       </main>
-      </div>
     </div>
   );
 }
