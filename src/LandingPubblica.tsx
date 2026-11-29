@@ -4,6 +4,7 @@
 // non esiste nessun account condiviso, nessun login, perché non c'è nessun dato da proteggere qui.
 
 const REPO_URL = 'https://github.com/sabal-devops/fiscai';
+const RELEASE_URL = `${REPO_URL}/releases/latest/download/FiscAI-Setup.exe`;
 
 export function LandingPubblica() {
   return (
@@ -37,20 +38,32 @@ export function LandingPubblica() {
       </div>
 
       <div className="card">
-        <h2>Scaricala e avviala in un click</h2>
+        <h2>Installala sul tuo PC (Windows)</h2>
         <p>
-          Scarica questo file e fai doppio clic: controlla da solo se hai già Git e Node.js (e ti dice dove
-          scaricarli se mancano), poi scarica FiscAI, installa tutto il necessario e la avvia.
+          Un vero programma installabile: scarichi, apri il file, segui l'installazione come per qualsiasi
+          altro programma. Nessun terminale, nessun requisito da installare a parte.
         </p>
-        <a href={`${import.meta.env.BASE_URL}Avvia-FiscAI.bat`} download>
-          <button className="primary" style={{ marginTop: 4 }}>Scarica Avvia-FiscAI.bat</button>
+        <a href={RELEASE_URL}>
+          <button className="primary" style={{ marginTop: 4 }}>Scarica FiscAI per Windows</button>
         </a>
         <p style={{ color: 'var(--text-dim)', fontSize: 13, marginTop: 14 }}>
-          Richiede solo <a href="https://git-scm.com/download/win" target="_blank" rel="noreferrer" style={{ color: 'var(--accent)' }}>Git</a> e <a href="https://nodejs.org" target="_blank" rel="noreferrer" style={{ color: 'var(--accent)' }}>Node.js</a> installati
-          una volta (il file ti avvisa se mancano). Le volte successive, lo stesso file aggiorna FiscAI
-          all'ultima versione e la riavvia.
+          Al primo avvio Windows potrebbe mostrare "Windows ha protetto il tuo PC" (non è firmato
+          digitalmente): clicca <strong>"Ulteriori informazioni" → "Esegui comunque"</strong>, è normale per
+          software non commerciale.
         </p>
-        <p style={{ color: 'var(--text-dim)', fontSize: 13 }}>
+      </div>
+
+      <div className="card">
+        <h2>In alternativa: avvio da browser</h2>
+        <p className="card-sottotitolo">
+          Scarica questo file e fai doppio clic: controlla da solo se hai già Git e Node.js (e ti dice dove
+          scaricarli se mancano), poi scarica FiscAI, installa tutto il necessario e la avvia nel browser.
+          Utile se preferisci restare aggiornato automaticamente a ogni nuova versione.
+        </p>
+        <a href={`${import.meta.env.BASE_URL}Avvia-FiscAI.bat`} download>
+          <button className="secondary" style={{ marginTop: 4 }}>Scarica Avvia-FiscAI.bat</button>
+        </a>
+        <p style={{ color: 'var(--text-dim)', fontSize: 13, marginTop: 14 }}>
           Una volta avviata, apri <code className="formula" style={{ padding: '1px 6px' }}>http://localhost:5180</code>:
           da lì puoi anche aprirla dal telefono, se è sulla stessa rete Wi-Fi di casa.
         </p>
@@ -67,6 +80,12 @@ export function LandingPubblica() {
           <button className="secondary" style={{ marginTop: 10 }}>Vai al codice su GitHub</button>
         </a>
       </div>
+
+      <p style={{ color: 'var(--text-dim)', fontSize: 12 }}>
+        Nota sui dati: la versione installata e quella avviata da browser tengono i dati in due posti
+        separati (il proprio archivio locale). Usane una sola come copia principale; con "Esporta dati"
+        puoi comunque spostare i dati da una all'altra.
+      </p>
 
       <p style={{ color: 'var(--text-dim)', fontSize: 12, textAlign: 'center', marginTop: 32 }}>
         Codice sorgente libero e consultabile. Nessun dato personale, di nessuno, è mai presente in questo repository.
