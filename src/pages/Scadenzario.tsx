@@ -92,13 +92,16 @@ export function Scadenzario() {
           </div>
         )}
 
-        {scadenzeAttive.map((s) => (
+        {scadenzeAttive.map((s) => {
+          const giorni = Math.round((new Date(s.dataScadenza).getTime() - Date.now()) / (1000 * 60 * 60 * 24));
+          const classeBadge = giorni < 0 ? 'badge danger' : giorni <= 14 ? 'badge warn' : 'badge ok';
+          return (
           <div key={s.id} className="card" style={{ background: 'var(--bg-nested)', marginBottom: 10 }}>
             <div className="toolbar">
               <div>
                 <input type="checkbox" checked={s.completata} onChange={() => toggleCompletata(s)} style={{ marginRight: 8 }} />
                 <strong>{s.titolo}</strong>
-                <span className="badge" style={{ marginLeft: 8 }}>{new Date(s.dataScadenza).toLocaleDateString('it-IT')}</span>
+                <span className={classeBadge} style={{ marginLeft: 8 }}>{new Date(s.dataScadenza).toLocaleDateString('it-IT')}</span>
               </div>
               <div className="row-actions">
                 <button className="secondary" onClick={() => setForm(s)}>Modifica</button>
@@ -109,7 +112,8 @@ export function Scadenzario() {
             {s.azione && <p style={{ fontSize: 14, margin: '6px 0' }}><strong>Cosa fare:</strong> {s.azione}</p>}
             {s.destinatario && <p style={{ fontSize: 14, margin: '6px 0' }}><strong>A chi / dove:</strong> {s.destinatario}</p>}
           </div>
-        ))}
+          );
+        })}
 
         {scadenzeCompletate.length > 0 && (
           <details style={{ marginTop: 12 }}>

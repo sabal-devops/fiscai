@@ -16,6 +16,15 @@ export function Checklist730() {
   const [spese, setSpese] = useState<SpesaMedica[]>([]);
   const [cedolini, setCedolini] = useState<Cedolino[]>([]);
   const [anno, setAnno] = useState(new Date().getFullYear());
+  const [espansa, setEspansa] = useState<Set<string>>(new Set());
+
+  function toggleEspansa(chiave: string) {
+    setEspansa((prec) => {
+      const nuovo = new Set(prec);
+      if (nuovo.has(chiave)) nuovo.delete(chiave); else nuovo.add(chiave);
+      return nuovo;
+    });
+  }
 
   useEffect(() => {
     Promise.all([getProfilo(), listaDocumenti(), listaSpeseMediche(), listaCedolini()]).then(
@@ -56,17 +65,27 @@ export function Checklist730() {
         )}
       </div>
 
-      {voci.map((v) => (
+      {voci.map((v) => {
+        const aperta = espansa.has(v.chiave);
+        return (
         <div key={v.chiave} className="card" style={{ background: 'var(--bg-nested)' }}>
-          <div className="toolbar">
+          <div className="toolbar" style={{ cursor: 'pointer' }} onClick={() => toggleEspansa(v.chiave)}>
             <strong>{v.titolo}{v.obbligatorioSempre && <span style={{ color: 'var(--danger)' }}> *</span>}</strong>
-            <span className={`badge ${BADGE_PER_STATO[v.stato].classe}`}>{BADGE_PER_STATO[v.stato].label}</span>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <span className={`badge ${BADGE_PER_STATO[v.stato].classe}`}>{BADGE_PER_STATO[v.stato].label}</span>
+              <span style={{ color: 'var(--text-dim)', fontSize: 12 }}>{aperta ? '▲' : '▼'}</span>
+            </div>
           </div>
-          <p style={{ fontSize: 13, color: 'var(--text-dim)', margin: '4px 0' }}>{v.spiegazione}</p>
-          <p style={{ fontSize: 14, margin: '6px 0' }}><strong>Dove trovarlo/a chi chiederlo:</strong> {v.dove}</p>
-          <p style={{ fontSize: 13, color: 'var(--text-dim)', margin: '6px 0' }}>{v.dettaglioStato}</p>
+          <p style={{ fontSize: 13, margin: '6px 0 0' }}>{v.dettaglioStato}</p>
+          {aperta && (
+            <>
+              <p style={{ fontSize: 13, color: 'var(--text-dim)', margin: '10px 0 4px' }}>{v.spiegazione}</p>
+              <p style={{ fontSize: 14, margin: '6px 0' }}><strong>Dove trovarlo/a chi chiederlo:</strong> {v.dove}</p>
+            </>
+          )}
         </div>
-      ))}
+        );
+      })}
 
       <p style={{ fontSize: 12, color: 'var(--text-dim)' }}>* Obbligatorio per chiunque presenti il 730.</p>
     </div>
