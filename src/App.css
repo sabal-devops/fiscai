@@ -340,3 +340,13 @@ table th { color: var(--text-dim); font-weight: 500; }
 }
 
 .toolbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 12px; }
+
+/* Landing page pubblica: layout responsive per schermi stretti (telefono/tablet). */
+.landing-hero-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; align-items: center; }
+.landing-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+.landing-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+@media (max-width: 860px) {
+  .landing-hero-grid { grid-template-columns: 1fr; gap: 28px; }
+  .landing-grid-3 { grid-template-columns: 1fr; }
+  .landing-grid-2 { grid-template-columns: 1fr; }
+}
