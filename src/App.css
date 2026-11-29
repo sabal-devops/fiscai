@@ -50,7 +50,7 @@ body {
 }
 
 .sidebar {
-  width: 68px;
+  width: 232px;
   flex-shrink: 0;
   background: var(--bg-elevated);
   border-right: 1px solid var(--border);
@@ -62,16 +62,14 @@ body {
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  transition: width 0.15s ease;
+  transition: width 0.18s ease;
   z-index: 10;
 }
-.sidebar:hover { width: 232px; }
-.sidebar:not(:hover) .sidebar-text { display: none; }
-.sidebar:not(:hover) .sidebar-brand { justify-content: center; padding: 18px 0; }
-.sidebar:not(:hover) .nav-sezione-titolo { text-align: center; padding: 8px 0 6px; }
-.sidebar:not(:hover) nav button { justify-content: center; }
-.sidebar:not(:hover) .sidebar-footer { justify-content: center; margin: 10px 6px; }
-.sidebar:not(:hover) .sidebar-toggle-tema { padding: 9px 2px; font-size: 11px; }
+.sidebar.collassata { width: 64px; }
+.sidebar.collassata .sidebar-brand { justify-content: center; padding: 18px 0; }
+.sidebar.collassata nav button { justify-content: center; }
+.sidebar.collassata .sidebar-footer { justify-content: center; margin: 10px 6px; padding: 8px; }
+.sidebar.collassata .sidebar-azioni { justify-content: center; }
 
 .sidebar-brand {
   display: flex;
@@ -79,6 +77,7 @@ body {
   gap: 10px;
   padding: 18px 20px;
   border-bottom: 1px solid var(--border);
+  min-height: 67px;
 }
 .sidebar-brand .logo {
   width: 30px;
@@ -111,6 +110,23 @@ body {
   gap: 8px;
 }
 .sidebar-footer .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); flex-shrink: 0; box-shadow: 0 0 6px var(--ok); }
+
+.sidebar-azioni { display: flex; gap: 6px; padding: 0 10px 10px; }
+.sidebar-icon-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 7px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-dim);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: color 0.12s, border-color 0.12s, background 0.12s;
+}
+.sidebar-icon-btn:hover { color: var(--text); border-color: var(--accent); background: var(--accent-dim); }
+.icon-flip { display: inline-flex; transform: rotate(180deg); transition: transform 0.18s ease; }
 
 .nav-sezione { margin-bottom: 14px; }
 

@@ -15,6 +15,7 @@ import { Export } from './pages/Export';
 import {
   IconHome, IconChecklist, IconUser, IconDocument, IconClock, IconBriefcase,
   IconHeart, IconShield, IconCalendar, IconMessage, IconDownload, IconWallet,
+  IconSun, IconMoon, IconChevronsLeft,
 } from './icons';
 import { isOrigineLocaleOLan } from './ambiente';
 import { LandingPubblica } from './LandingPubblica';
@@ -75,14 +76,29 @@ function temaSalvato(): Tema {
   }
 }
 
+function sidebarCollassataSalvata(): boolean {
+  try {
+    return localStorage.getItem('fiscai-sidebar-collassata') === '1';
+  } catch {
+    return false;
+  }
+}
+
 function App() {
   const [pagina, setPagina] = useState<Pagina>('dashboard');
   const [tema, setTema] = useState<Tema>(temaSalvato);
+  const [collassata, setCollassata] = useState<boolean>(sidebarCollassataSalvata);
 
   useEffect(() => {
     document.documentElement.setAttribute('data-tema', tema);
     try { localStorage.setItem('fiscai-tema', tema); } catch { /* localStorage non disponibile: va bene lo stesso */ }
   }, [tema]);
+
+  function cambiaCollassata() {
+    const nuovo = !collassata;
+    setCollassata(nuovo);
+    try { localStorage.setItem('fiscai-sidebar-collassata', nuovo ? '1' : '0'); } catch { /* va bene lo stesso */ }
+  }
 
   const suSitoPubblico = !isOrigineLocaleOLan();
   const sezioneCorrente = SEZIONI.find((s) => s.voci.some((v) => v.id === pagina));
@@ -94,38 +110,48 @@ function App() {
 
   return (
     <div className="app-shell">
-      <aside className="sidebar">
+      <aside className={collassata ? 'sidebar collassata' : 'sidebar'}>
         <div className="sidebar-brand">
           <div className="logo">FA</div>
-          <div className="sidebar-text">
-            <h1>FiscAI</h1>
-            <div className="sottotitolo">Gestione fiscale personale</div>
-          </div>
+          {!collassata && (
+            <div className="sidebar-text">
+              <h1>FiscAI</h1>
+              <div className="sottotitolo">Gestione fiscale personale</div>
+            </div>
+          )}
         </div>
         <nav>
           {SEZIONI.map((sezione) => (
             <div key={sezione.titolo} className="nav-sezione">
-              <div className="nav-sezione-titolo sidebar-text">{sezione.titolo}</div>
+              {!collassata && <div className="nav-sezione-titolo">{sezione.titolo}</div>}
               {sezione.voci.map((v) => (
                 <button key={v.id} className={pagina === v.id ? 'active' : ''} onClick={() => setPagina(v.id)} title={v.label}>
                   <v.Icon />
-                  <span className="sidebar-text">{v.label}</span>
+                  {!collassata && <span className="sidebar-text">{v.label}</span>}
                 </button>
               ))}
             </div>
           ))}
         </nav>
-        <button
-          className="secondary sidebar-toggle-tema"
-          style={{ margin: '0 10px 10px' }}
-          title={tema === 'scuro' ? 'Passa al tema chiaro' : 'Passa al tema scuro'}
-          onClick={() => setTema(tema === 'scuro' ? 'chiaro' : 'scuro')}
-        >
-          {tema === 'scuro' ? 'Chiaro' : 'Scuro'}
-        </button>
+        <div className="sidebar-azioni">
+          <button
+            className="sidebar-icon-btn"
+            title={tema === 'scuro' ? 'Passa al tema chiaro' : 'Passa al tema scuro'}
+            onClick={() => setTema(tema === 'scuro' ? 'chiaro' : 'scuro')}
+          >
+            {tema === 'scuro' ? <IconSun size={16} /> : <IconMoon size={16} />}
+          </button>
+          <button
+            className="sidebar-icon-btn"
+            title={collassata ? 'Espandi il menu' : 'Comprimi il menu'}
+            onClick={cambiaCollassata}
+          >
+            <span className={collassata ? 'icon-flip' : ''}><IconChevronsLeft size={16} /></span>
+          </button>
+        </div>
         <div className="sidebar-footer">
           <span className="dot" />
-          <span className="sidebar-text">Dati salvati solo su questo PC</span>
+          {!collassata && <span className="sidebar-text">Dati salvati solo su questo PC</span>}
         </div>
       </aside>
       <main className="main-content">
