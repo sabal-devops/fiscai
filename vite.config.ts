@@ -2,9 +2,9 @@ import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 
 // https://vite.dev/config/
-// base: '/fiscai/' solo in build, perché GitHub Pages serve il sito sotto questo sottopercorso
-// (https://<utente>.github.io/fiscai/). In sviluppo locale (npm run dev) si resta sulla root.
+// base: '/fiscai/' per la build GitHub Pages (servita sotto questo sottopercorso), './' per la build
+// Electron (caricata da file:// locale, dove un percorso assoluto non funzionerebbe), '/' in sviluppo.
 export default defineConfig(({ command }) => ({
-  base: command === 'build' ? '/fiscai/' : '/',
+  base: command === 'build' ? (process.env.ELECTRON_BUILD ? './' : '/fiscai/') : '/',
   plugins: [react()],
 }))
