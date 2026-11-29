@@ -350,3 +350,13 @@ table th { color: var(--text-dim); font-weight: 500; }
   .landing-grid-3 { grid-template-columns: 1fr; }
   .landing-grid-2 { grid-template-columns: 1fr; }
 }
+
+/* Barre di scorrimento sottili e coerenti col tema, invece di quelle grigie di default. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
+*::-webkit-scrollbar { width: 10px; height: 10px; }
+*::-webkit-scrollbar-track { background: transparent; }
+*::-webkit-scrollbar-thumb { background: var(--border); border-radius: 20px; border: 2px solid transparent; background-clip: padding-box; }
+*::-webkit-scrollbar-thumb:hover { background: var(--text-dim); background-clip: padding-box; }
