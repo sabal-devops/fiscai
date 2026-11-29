@@ -43,10 +43,15 @@ const SEZIONI: SezioneMenu[] = [
     ],
   },
   {
-    titolo: 'Spese e detrazioni',
+    titolo: 'Spese',
     voci: [
       { id: 'spese', label: 'Spese mediche', Icon: IconHeart },
       { id: 'spesefisse', label: 'Bollo e assicurazioni', Icon: IconWallet },
+    ],
+  },
+  {
+    titolo: 'Detrazioni',
+    voci: [
       { id: 'checklist', label: 'Documenti per il 730', Icon: IconShield },
     ],
   },

@@ -65,7 +65,7 @@ export async function getProfilo(): Promise<Profilo | undefined> {
   const p = await db.get('profilo', 'singleton');
   if (!p) return p;
   // Retrocompatibilità: profili salvati prima dell'introduzione di questi campi non li hanno.
-  return { affittoMensile: 0, finanziamenti: [], fondoSanitarioNome: '', ...p };
+  return { affittoMensile: 0, finanziamenti: [], fondoSanitarioNome: '', buoniPastoAttesiAlGiorno: 1, ...p };
 }
 
 export async function salvaProfilo(profilo: Profilo): Promise<void> {

@@ -43,6 +43,7 @@ export interface Profilo {
   dataAssunzione: string; // ISO date
   ral: number; // retribuzione annua lorda
   mensilita: number; // 12, 13, 14
+  buoniPastoAttesiAlGiorno: number; // quanti buoni pasto ti aspetti di maturare per ogni giorno lavorato (es. 1); 0 se non previsti
 
   // Familiari e immobili (per detrazioni/scadenzario)
   familiariACarico: FamiliareACarico[];
