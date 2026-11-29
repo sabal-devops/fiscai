@@ -111,51 +111,46 @@ export function LandingPubblica() {
       {/* Download */}
       <section id="download" style={{ padding: '56px 24px', background: 'var(--bg-elevated)', borderTop: '1px solid var(--border)', borderBottom: '1px solid var(--border)' }}>
         <div style={{ maxWidth: 1040, margin: '0 auto' }}>
-          <h2 style={{ fontSize: 26, textAlign: 'center', marginBottom: 36 }}>Scaricala e inizia</h2>
-          <div className="landing-grid-2">
-            <div className="card" style={{ margin: 0, borderColor: 'var(--accent)' }}>
-              <span className="badge ok" style={{ marginBottom: 10 }}>Consigliato</span>
-              <h2>Installer per Windows</h2>
-              <p className="card-sottotitolo">
-                Un vero programma installabile: scarichi, apri il file, segui l'installazione come per
-                qualsiasi altro programma. Nessun terminale, nessun requisito da installare a parte.
-              </p>
-              <a href={RELEASE_URL}><button className="primary">Scarica FiscAI per Windows</button></a>
-              <p style={{ color: 'var(--text-dim)', fontSize: 12, marginTop: 14 }}>
-                Al primo avvio Windows potrebbe mostrare "Windows ha protetto il tuo PC" (non è firmato
-                digitalmente): clicca <strong>"Ulteriori informazioni" → "Esegui comunque"</strong>.
-              </p>
-            </div>
+          <h2 style={{ fontSize: 26, textAlign: 'center', marginBottom: 10 }}>Scaricala e inizia</h2>
+          <p style={{ color: 'var(--text-dim)', textAlign: 'center', maxWidth: 480, margin: '0 auto 36px' }}>
+            Un solo file da scaricare, poi la apri come qualsiasi altro programma installato.
+          </p>
 
-            <div className="card" style={{ margin: 0 }}>
-              <h2>Avvio da browser</h2>
-              <p className="card-sottotitolo">
-                Scarica questo file e fai doppio clic: verifica da solo Git e Node.js (e ti dice dove
-                scaricarli se mancano), poi scarica FiscAI e la avvia nel browser. Si aggiorna da solo a ogni
-                avvio.
-              </p>
-              <a href={`${import.meta.env.BASE_URL}Avvia-FiscAI.bat`} download><button className="secondary">Scarica Avvia-FiscAI.bat</button></a>
-              <p style={{ color: 'var(--text-dim)', fontSize: 12, marginTop: 14 }}>
-                Una volta avviata, apri <code className="formula" style={{ padding: '1px 6px' }}>http://localhost:5180</code> —
-                raggiungibile anche dal telefono, sulla stessa rete Wi-Fi di casa.
-              </p>
-            </div>
+          <div className="card" style={{ margin: '0 auto', maxWidth: 480, borderColor: 'var(--accent)', textAlign: 'center' }}>
+            <h2>Installer per Windows</h2>
+            <p className="card-sottotitolo">
+              Scarichi, apri il file, segui l'installazione. Nessun terminale, nessun indirizzo da aprire nel
+              browser: FiscAI si apre nella sua finestra, come un programma qualsiasi.
+            </p>
+            <a href={RELEASE_URL}><button className="primary">Scarica FiscAI per Windows</button></a>
+            <p style={{ color: 'var(--text-dim)', fontSize: 12, marginTop: 14 }}>
+              Al primo avvio Windows potrebbe mostrare "Windows ha protetto il tuo PC" (non è firmato
+              digitalmente): clicca <strong>"Ulteriori informazioni" → "Esegui comunque"</strong>.
+            </p>
           </div>
 
-          <details style={{ marginTop: 20, textAlign: 'center' }}>
-            <summary style={{ cursor: 'pointer', color: 'var(--text-dim)', fontSize: 13 }}>Preferisci farlo a mano da terminale?</summary>
-            <div className="formula" style={{ padding: 12, lineHeight: 1.8, marginTop: 8, maxWidth: 420, margin: '8px auto 0', textAlign: 'left' }}>
+          <details style={{ marginTop: 28, maxWidth: 480, margin: '28px auto 0' }}>
+            <summary style={{ cursor: 'pointer', color: 'var(--text-dim)', fontSize: 13, textAlign: 'center' }}>
+              Non hai Windows, o preferisci non installare nulla? Altro metodo
+            </summary>
+            <div className="card" style={{ marginTop: 14 }}>
+              <h2 style={{ fontSize: 15 }}>Avvio da browser</h2>
+              <p className="card-sottotitolo">
+                Scarica questo file e fai doppio clic: verifica da solo Git e Node.js (e ti dice dove
+                scaricarli se mancano), poi scarica FiscAI e la avvia nel browser, su un indirizzo locale che
+                ti indica lui stesso. È un metodo <strong>diverso e separato</strong> dall'installer: i dati
+                non si mescolano tra i due, usane uno solo come copia principale.
+              </p>
+              <a href={`${import.meta.env.BASE_URL}Avvia-FiscAI.bat`} download><button className="secondary">Scarica Avvia-FiscAI.bat</button></a>
+            </div>
+            <div className="formula" style={{ padding: 12, lineHeight: 1.8, marginTop: 14, textAlign: 'left' }}>
+              In alternativa, a mano da terminale:<br />
               git clone {REPO_URL}.git<br />
               cd fiscai<br />
               npm install<br />
               npm run dev
             </div>
           </details>
-
-          <p style={{ color: 'var(--text-dim)', fontSize: 12, textAlign: 'center', marginTop: 24 }}>
-            Nota sui dati: l'installer e l'avvio da browser tengono i dati in due archivi locali separati.
-            Usane uno solo come copia principale; con "Esporta dati" puoi comunque spostarli da uno all'altro.
-          </p>
         </div>
       </section>
 
