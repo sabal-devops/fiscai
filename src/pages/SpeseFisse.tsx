@@ -124,29 +124,26 @@ export function SpeseFisse() {
           </div>
         )}
         {spese.length > 0 && (
-          <table>
-            <thead><tr><th>Tipo</th><th>Descrizione</th><th>Importo</th><th>Scadenza</th><th>Stato</th><th></th></tr></thead>
-            <tbody>
-              {spese.map((s) => (
-                <tr key={s.id}>
-                  <td>{ETICHETTA_TIPO[s.tipo]}</td>
-                  <td>{s.descrizione}</td>
-                  <td>€{s.importo.toFixed(2)}</td>
-                  <td>{new Date(s.dataScadenza).toLocaleDateString('it-IT')}</td>
-                  <td>
-                    {s.pagato
-                      ? <span className="badge ok">Pagato</span>
-                      : s.dataScadenza < oggi ? <span className="badge danger">Scaduto</span> : <span className="badge warn">Da pagare</span>}
-                  </td>
-                  <td className="row-actions">
-                    <button className="secondary" onClick={() => { setForm(s); setFileDocumento(null); setTestoDaAnalizzare(''); setSuggerimentoAi(null); }}>Modifica</button>
-                    {!s.pagato && <button className="secondary" onClick={() => salvaSpesaFissa({ ...s, pagato: true }).then(ricarica)}>Segna pagato</button>}
-                    <button className="danger-text" onClick={() => elimina(s.id)}>Elimina</button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <div className="spesa-grid">
+            {spese.map((s) => (
+              <div key={s.id} className="spesa-card">
+                <div className="spesa-card-top">
+                  <span className="spesa-card-categoria">{ETICHETTA_TIPO[s.tipo]}</span>
+                  {s.pagato
+                    ? <span className="badge ok">Pagato</span>
+                    : s.dataScadenza < oggi ? <span className="badge danger">Scaduto</span> : <span className="badge warn">Da pagare</span>}
+                </div>
+                <div className="spesa-card-importo">€{s.importo.toFixed(2)}</div>
+                <div className="spesa-card-descrizione">{s.descrizione || '(nessuna descrizione)'}</div>
+                <div className="spesa-card-data">Scadenza: {new Date(s.dataScadenza).toLocaleDateString('it-IT')}</div>
+                <div className="spesa-card-azioni">
+                  <button className="secondary" onClick={() => { setForm(s); setFileDocumento(null); setTestoDaAnalizzare(''); setSuggerimentoAi(null); }}>Modifica</button>
+                  {!s.pagato && <button className="secondary" onClick={() => salvaSpesaFissa({ ...s, pagato: true }).then(ricarica)}>Segna pagato</button>}
+                  <button className="danger-text" onClick={() => elimina(s.id)}>Elimina</button>
+                </div>
+              </div>
+            ))}
+          </div>
         )}
       </div>
 

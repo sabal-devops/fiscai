@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import type { DocumentoContrattuale } from '../types';
-import { listaDocumenti, salvaDocumento, eliminaDocumento, nuovoId } from '../db';
+import type { DocumentoContrattuale, Profilo } from '../types';
+import { listaDocumenti, salvaDocumento, eliminaDocumento, nuovoId, getProfilo } from '../db';
 import { estraiTestoPdf } from '../calc/pdfParser';
 
 const ETICHETTE_TIPO: Record<DocumentoContrattuale['tipo'], string> = {
@@ -15,13 +15,14 @@ export function Contratto() {
   const [tipoDaCaricare, setTipoDaCaricare] = useState<DocumentoContrattuale['tipo']>('contratto_individuale');
   const [aperto, setAperto] = useState<string | null>(null);
   const [ricerca, setRicerca] = useState('');
+  const [profilo, setProfilo] = useState<Profilo | undefined>();
   const inputFileRef = useRef<HTMLInputElement>(null);
 
   async function ricarica() {
     setDocumenti(await listaDocumenti());
   }
 
-  useEffect(() => { ricarica(); }, []);
+  useEffect(() => { ricarica(); getProfilo().then(setProfilo); }, []);
 
   async function gestisciUpload(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -58,6 +59,33 @@ export function Contratto() {
 
   return (
     <div>
+      {profilo?.datoreLavoro && (
+        <div className="card">
+          <h2>Dati chiave dal tuo contratto</h2>
+          <div className="stat-grid">
+            <div className="stat-box">
+              <div className="label">Datore di lavoro</div>
+              <div className="value" style={{ fontSize: 16 }}>{profilo.datoreLavoro}</div>
+            </div>
+            <div className="stat-box">
+              <div className="label">CCNL · Livello</div>
+              <div className="value" style={{ fontSize: 16 }}>{profilo.ccnl} · {profilo.livello}</div>
+            </div>
+            <div className="stat-box">
+              <div className="label">Assunzione</div>
+              <div className="value" style={{ fontSize: 16 }}>{profilo.dataAssunzione ? new Date(profilo.dataAssunzione).toLocaleDateString('it-IT') : '-'}</div>
+            </div>
+            <div className="stat-box">
+              <div className="label">RAL · Mensilità</div>
+              <div className="value" style={{ fontSize: 16 }}>€{profilo.ral.toLocaleString('it-IT')} · {profilo.mensilita}</div>
+            </div>
+          </div>
+          <p className="card-sottotitolo" style={{ marginTop: 10, marginBottom: 0 }}>
+            Questi dati vengono dal Profilo: aggiornali lì se il contratto cambia.
+          </p>
+        </div>
+      )}
+
       <div className="card">
         <h2>Carica contratto individuale o CCNL</h2>
         <p style={{ color: 'var(--text-dim)', fontSize: 13 }}>

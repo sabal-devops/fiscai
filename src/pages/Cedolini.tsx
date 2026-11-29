@@ -181,31 +181,31 @@ export function Cedolini() {
           </div>
           {cedolini.length === 0 && <div className="empty-state">Nessun cedolino caricato finora.</div>}
           {cedolini.length > 0 && (
-            <table>
-              <thead>
-                <tr>
-                  <th>Periodo</th>
-                  <th>Totale competenze</th>
-                  <th>Netto pagato</th>
-                  <th>Fonte</th>
-                  <th></th>
-                </tr>
-              </thead>
-              <tbody>
-                {cedolini.map((c) => (
-                  <tr key={c.id} style={{ cursor: 'pointer' }} onClick={() => setSelezionato(c.id)}>
-                    <td>{MESI[c.mese - 1]} {c.anno}</td>
-                    <td>€{c.totaleCompetenze.toFixed(2)}</td>
-                    <td>€{c.nettoPagato.toFixed(2)}</td>
-                    <td>{c.fontePdf ? 'PDF' : 'Manuale'}</td>
-                    <td className="row-actions">
-                      <button className="secondary" onClick={(e) => { e.stopPropagation(); setForm(c); }}>Modifica</button>
-                      <button className="danger-text" onClick={(e) => { e.stopPropagation(); elimina(c.id); }}>Elimina</button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <div className="timeline">
+              {[...cedolini].reverse().map((c) => (
+                <div
+                  key={c.id}
+                  className={selezionato === c.id ? 'timeline-item timeline-item-attivo' : 'timeline-item'}
+                  onClick={() => setSelezionato(selezionato === c.id ? null : c.id)}
+                >
+                  <div className="timeline-item-header">
+                    <div>
+                      <div className="timeline-item-mese">{MESI[c.mese - 1]} {c.anno}</div>
+                      <div style={{ fontSize: 12, color: 'var(--text-dim)' }}>
+                        Lordo €{c.totaleCompetenze.toFixed(2)} · {c.fontePdf ? 'da PDF' : 'inserito a mano'}
+                      </div>
+                    </div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+                      <div className="timeline-item-netto">€{c.nettoPagato.toFixed(2)}</div>
+                      <div className="row-actions">
+                        <button className="secondary" onClick={(e) => { e.stopPropagation(); setForm(c); }}>Modifica</button>
+                        <button className="danger-text" onClick={(e) => { e.stopPropagation(); elimina(c.id); }}>Elimina</button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
           )}
         </div>
       )}

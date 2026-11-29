@@ -215,30 +215,29 @@ export function SpeseMediche() {
           </div>
         )}
         {spese.length > 0 && (
-          <table>
-            <thead><tr><th>Data</th><th>Descrizione</th><th>Categoria</th><th>Importo</th><th>Rimborsato</th>{profilo?.fondoSanitarioNome && <th>Rimborso richiesto</th>}<th>Allegato</th><th></th></tr></thead>
-            <tbody>
-              {spese.map((s) => (
-                <tr key={s.id}>
-                  <td>{new Date(s.data).toLocaleDateString('it-IT')}</td>
-                  <td>{s.descrizione}</td>
-                  <td>{s.categoria}</td>
-                  <td>€{s.importo.toFixed(2)}</td>
-                  <td>{s.rimborsatoDaFondoSanitario > 0 ? `€${s.rimborsatoDaFondoSanitario.toFixed(2)}` : '-'}</td>
-                  {profilo?.fondoSanitarioNome && <td>{s.rimborsoRichiesto ? <span className="badge ok">Fatta</span> : <span className="badge warn">Da fare</span>}</td>}
-                  <td>
-                    {allegatiPresenti.has(s.id)
-                      ? <button className="secondary" onClick={() => apriAllegato(s.id)}>Apri</button>
-                      : '-'}
-                  </td>
-                  <td className="row-actions">
-                    <button className="secondary" onClick={async () => { setForm(s); setAllegatoFormNome(allegatiPresenti.has(s.id) ? (await getAllegatoSpesa(s.id))?.nomeFile ?? null : null); setAllegatoFormFile(null); setTestoDaAnalizzare(''); setSuggerimentoAi(null); }}>Modifica</button>
-                    <button className="danger-text" onClick={() => elimina(s.id)}>Elimina</button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <div className="spesa-grid">
+            {spese.map((s) => (
+              <div key={s.id} className="spesa-card">
+                <div className="spesa-card-top">
+                  <span className="spesa-card-categoria">{s.categoria}</span>
+                  {profilo?.fondoSanitarioNome && (
+                    s.rimborsoRichiesto ? <span className="badge ok">Rimborso fatto</span> : <span className="badge warn">Da richiedere</span>
+                  )}
+                </div>
+                <div className="spesa-card-importo">€{s.importo.toFixed(2)}</div>
+                <div className="spesa-card-descrizione">{s.descrizione || '(nessuna descrizione)'}</div>
+                <div className="spesa-card-data">{new Date(s.data).toLocaleDateString('it-IT')}</div>
+                {s.rimborsatoDaFondoSanitario > 0 && (
+                  <div style={{ fontSize: 12, color: 'var(--ok)', marginTop: 4 }}>Rimborsato: €{s.rimborsatoDaFondoSanitario.toFixed(2)}</div>
+                )}
+                <div className="spesa-card-azioni">
+                  {allegatiPresenti.has(s.id) && <button className="secondary" onClick={() => apriAllegato(s.id)}>Apri allegato</button>}
+                  <button className="secondary" onClick={async () => { setForm(s); setAllegatoFormNome(allegatiPresenti.has(s.id) ? (await getAllegatoSpesa(s.id))?.nomeFile ?? null : null); setAllegatoFormFile(null); setTestoDaAnalizzare(''); setSuggerimentoAi(null); }}>Modifica</button>
+                  <button className="danger-text" onClick={() => elimina(s.id)}>Elimina</button>
+                </div>
+              </div>
+            ))}
+          </div>
         )}
       </div>
 
