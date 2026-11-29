@@ -157,7 +157,10 @@ function App() {
       <main className="main-content">
         <div className="page-header">
           <div className="breadcrumb">{sezioneCorrente?.titolo ?? 'FiscAI'}</div>
-          <h2>{voceCorrente?.label ?? ''}</h2>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            {voceCorrente && <span className="page-header-icon"><voceCorrente.Icon size={18} /></span>}
+            <h2>{voceCorrente?.label ?? ''}</h2>
+          </div>
         </div>
         {pagina === 'dashboard' && <Dashboard />}
         {pagina === 'routine' && <Routine />}

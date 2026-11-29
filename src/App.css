@@ -200,7 +200,20 @@ body {
   border-radius: var(--radius);
   padding: 18px 22px;
   margin-bottom: 18px;
-  transition: border-color 0.15s;
+  transition: border-color 0.15s, box-shadow 0.15s, transform 0.15s;
+}
+.card:hover { box-shadow: 0 4px 16px rgba(0, 0, 0, 0.18); }
+
+.page-header-icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--accent-dim);
+  color: var(--accent);
+  flex-shrink: 0;
 }
 
 .barra-dashboard { cursor: pointer; }

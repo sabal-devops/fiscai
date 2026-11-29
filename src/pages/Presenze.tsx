@@ -119,7 +119,10 @@ export function Presenze() {
             return (
               <div key={p.id} className="card" style={{ background: 'var(--bg-nested)' }}>
                 <div className="toolbar">
-                  <strong>{MESI[p.mese - 1]} {p.anno}</strong>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                    <strong>{MESI[p.mese - 1]} {p.anno}</strong>
+                    {confronto && (confronto.entroTolleranza ? <span className="badge ok">Coerente</span> : <span className="badge warn">Da verificare</span>)}
+                  </div>
                   <div className="row-actions">
                     <button className="secondary" onClick={() => setForm(p)}>Modifica</button>
                     <button className="danger-text" onClick={() => elimina(p.id)}>Elimina</button>
@@ -134,6 +137,10 @@ export function Presenze() {
                     <div className="label">Cedolino dello stesso mese</div>
                     <div className="value">{cedolinoMese ? `€${(cedolinoMese.retribuzioneBase + cedolinoMese.straordinari).toFixed(2)}` : 'non caricato'}</div>
                   </div>
+                  <div className="stat-box">
+                    <div className="label">Netto pagato</div>
+                    <div className="value" style={{ color: 'var(--ok)' }}>{cedolinoMese ? `€${cedolinoMese.nettoPagato.toFixed(2)}` : 'non caricato'}</div>
+                  </div>
                   {p.reperibilitaImportoComunicato > 0 && (
                     <div className="stat-box">
                       <div className="label">Reperibilità comunicata{p.reperibilitaRiferimento ? ` (${p.reperibilitaRiferimento})` : ''}</div>
@@ -143,7 +150,6 @@ export function Presenze() {
                 </div>
                 <div className="formula">{attesa.formula}</div>
                 {confronto && !confronto.entroTolleranza && <TestoEspandibile testo={confronto.messaggio} className="anomalia" />}
-                {confronto && confronto.entroTolleranza && <div className="badge ok" style={{ marginTop: 8 }}>Coerente col cedolino</div>}
                 {confrontoRep && confrontoRep.stato === 'da_verificare' && <TestoEspandibile testo={confrontoRep.messaggio} className="anomalia" />}
                 {confrontoRep && confrontoRep.stato === 'ok' && <div className="badge ok" style={{ marginTop: 8 }}>Reperibilità coerente col cedolino</div>}
               </div>
