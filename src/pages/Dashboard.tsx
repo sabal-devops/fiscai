@@ -9,6 +9,17 @@ import { calcolaRetribuzioneAttesa, confrontaPresenzeConCedolino, confrontaReper
 import { TestoEspandibile } from '../components/TestoEspandibile';
 import { IconBriefcase, IconDocument, IconShield, IconChecklist, IconHeart, IconWallet } from '../icons';
 
+// Disegna un settore di una ciambella (donut chart) da angoloInizio a angoloFine (in radianti, 0 = ore 12).
+function pathSettoreDonut(cx: number, cy: number, rEsterno: number, rInterno: number, angoloInizio: number, angoloFine: number): string {
+  const punto = (raggio: number, angolo: number) => [cx + raggio * Math.sin(angolo), cy - raggio * Math.cos(angolo)];
+  const grandeArco = angoloFine - angoloInizio > Math.PI ? 1 : 0;
+  const [x1, y1] = punto(rEsterno, angoloInizio);
+  const [x2, y2] = punto(rEsterno, angoloFine);
+  const [x3, y3] = punto(rInterno, angoloFine);
+  const [x4, y4] = punto(rInterno, angoloInizio);
+  return `M ${x1} ${y1} A ${rEsterno} ${rEsterno} 0 ${grandeArco} 1 ${x2} ${y2} L ${x3} ${y3} A ${rInterno} ${rInterno} 0 ${grandeArco} 0 ${x4} ${y4} Z`;
+}
+
 const MESI = ['Gen', 'Feb', 'Mar', 'Apr', 'Mag', 'Giu', 'Lug', 'Ago', 'Set', 'Ott', 'Nov', 'Dic'];
 const MESI_ESTESI = ['Gennaio', 'Febbraio', 'Marzo', 'Aprile', 'Maggio', 'Giugno', 'Luglio', 'Agosto', 'Settembre', 'Ottobre', 'Novembre', 'Dicembre'];
 
@@ -80,6 +91,14 @@ export function Dashboard() {
   const anomalieTotali = [...anomaliePerMese.flatMap((x) => x.anomalie), ...anomaliePresenze];
 
   const maxNetto = Math.max(1, ...cedoliniAnno.map((c) => c.nettoPagato));
+  const nettoCumulato = cedoliniAnno.reduce((acc, c) => acc + c.nettoPagato, 0);
+  const altroCumulato = Math.max(0, lordoCumulato - nettoCumulato - irpefVersata - contributiInpsCumulati);
+  const fetteComposizione = [
+    { etichetta: 'Netto in tasca', valore: nettoCumulato, colore: 'var(--ok)' },
+    { etichetta: 'IRPEF', valore: irpefVersata, colore: 'var(--warn)' },
+    { etichetta: 'Contributi INPS', valore: contributiInpsCumulati, colore: 'var(--accent)' },
+    { etichetta: 'Altro (addizionali, ecc.)', valore: altroCumulato, colore: 'var(--text-dim)' },
+  ].filter((f) => f.valore > 0.5);
   const cedolinoSelezionato = anomaliePerMese.find((x) => x.cedolino.id === meseSelezionato);
 
   const oreStraordinario = calcolaOreStraordinarioAnno(presenze, annoCorrente);
@@ -104,7 +123,7 @@ export function Dashboard() {
             Quando inizia un anno nuovo, seleziona semplicemente l'anno corrente e carica il primo cedolino.
           </div>
         )}
-        <div className="stat-grid">
+        <div className="stat-grid-overview">
           <div className="stat-box">
             <div className="label"><span className="stat-icon"><IconBriefcase size={14} /></span>Lordo cumulato vs atteso</div>
             <div className="value">€{lordoCumulato.toFixed(0)} <span style={{ fontSize: 13, color: 'var(--text-dim)' }}>/ €{lordoAtteso.toFixed(0)}</span></div>
@@ -152,6 +171,7 @@ export function Dashboard() {
         )}
       </div>
 
+      <div className="grid-2col">
       <div className="card">
         <h2>Netto mensile {annoCorrente}</h2>
         <p className="card-sottotitolo">Clicca su una barra per vedere il dettaglio completo del mese.</p>
@@ -177,8 +197,46 @@ export function Dashboard() {
             })}
           </svg>
         )}
+      </div>
 
-        {cedolinoSelezionato && (
+      <div className="card">
+        <h2>Composizione del lordo</h2>
+        <p className="card-sottotitolo">Dove va il tuo stipendio lordo cumulato, a colpo d'occhio.</p>
+        {fetteComposizione.length === 0 && <div className="empty-state">Nessun cedolino caricato per quest'anno.</div>}
+        {fetteComposizione.length > 0 && (() => {
+          let angolo = 0;
+          const settori = fetteComposizione.map((f) => {
+            const quota = f.valore / lordoCumulato;
+            const inizio = angolo;
+            angolo += quota * Math.PI * 2;
+            return { ...f, quota, inizio, fine: angolo };
+          });
+          return (
+            <>
+              <svg viewBox="0 0 160 160" width="100%" height="180" style={{ maxWidth: 180, display: 'block', margin: '0 auto' }}>
+                {settori.map((s) => (
+                  <path key={s.etichetta} d={pathSettoreDonut(80, 80, 76, 48, s.inizio, s.fine)} fill={s.colore} />
+                ))}
+                <text x="80" y="76" textAnchor="middle" fontSize="11" fill="var(--text-dim)">Lordo</text>
+                <text x="80" y="92" textAnchor="middle" fontSize="13" fontWeight={700} fill="var(--text)">€{lordoCumulato.toFixed(0)}</text>
+              </svg>
+              <div style={{ marginTop: 10 }}>
+                {settori.map((s) => (
+                  <div key={s.etichetta} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, padding: '3px 0' }}>
+                    <span style={{ width: 9, height: 9, borderRadius: '50%', background: s.colore, flexShrink: 0 }} />
+                    <span style={{ color: 'var(--text-dim)', flex: 1 }}>{s.etichetta}</span>
+                    <span style={{ fontWeight: 600 }}>{(s.quota * 100).toFixed(0)}%</span>
+                  </div>
+                ))}
+              </div>
+            </>
+          );
+        })()}
+      </div>
+      </div>
+
+      {cedolinoSelezionato && (
+        <div className="card">
           <div className="card" style={{ background: 'var(--bg-nested)', marginTop: 4, marginBottom: 0 }}>
             <div className="toolbar">
               <strong>{MESI_ESTESI[cedolinoSelezionato.cedolino.mese - 1]} {cedolinoSelezionato.cedolino.anno}</strong>
@@ -215,9 +273,10 @@ export function Dashboard() {
               <TestoEspandibile key={i} testo={a} className="anomalia" />
             ))}
           </div>
-        )}
-      </div>
+        </div>
+      )}
 
+      <div className="grid-2col">
       <div className="card">
         <h2>Straordinari e proiezione fiscale {annoCorrente}</h2>
         <p className="card-sottotitolo">
@@ -267,6 +326,7 @@ export function Dashboard() {
         {anomalieTotali.slice(0, 10).map((a, i) => (
           <TestoEspandibile key={i} testo={a} className="anomalia" />
         ))}
+      </div>
       </div>
     </div>
   );
